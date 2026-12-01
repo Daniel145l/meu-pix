@@ -168,6 +168,24 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             autoLayout lr
         }
 
+        image meuPix.coreBackend.restApi "Codigo_API_REST" {
+            image "docs/diagramas/codigo/api-rest.svg"
+            title "Nível 4 — API REST"
+            description "Rota Express e controlador de transferência no protótipo."
+        }
+
+        image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
+            image "docs/diagramas/codigo/transferencias-pix.svg"
+            title "Nível 4 — Gerenciamento de Transferências PIX"
+            description "Caso de uso de transferência local, entidade de domínio e portas de saída."
+        }
+
+        image meuPix.coreBackend.persistence "Codigo_Persistencia" {
+            image "docs/diagramas/codigo/persistencia.svg"
+            title "Nível 4 — Persistência"
+            description "Adaptador em memória e sua relação com o contrato da aplicação e a entidade Conta."
+        }
+
         styles {
             element "Element" {
                 color #ffffff

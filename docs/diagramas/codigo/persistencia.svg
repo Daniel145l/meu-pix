@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 457" width="1080" height="457" role="img" aria-labelledby="title description">
+  <title id="title">Persistência</title>
+  <desc id="description">O repositório em memória implementa a porta de saída da aplicação e armazena objetos Conta.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" markerWidth="9" markerHeight="9" refX="9" refY="5" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#315c89" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <rect width="1080" height="457" rx="14" fill="#f8fafc"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="30" y="43" fill="#0f2740" font-size="30" font-weight="750" text-anchor="start">Persistência</text>
+    <text x="30" y="72" fill="#405d7c" font-size="15" font-weight="400" text-anchor="start">C4 · Nível 4 | Core Backend · Protótipo implementado</text>
+    <rect x="30" y="100" width="579" height="228" rx="12" fill="#eff6ff" stroke="#6385ae" stroke-dasharray="7 5"/>
+    <text x="48" y="127" fill="#28496e" font-size="15" font-weight="650" text-anchor="start">Componente ampliado · Persistência</text>
+    <rect x="51" y="151" width="437" height="147" rx="12" fill="#ffffff" stroke="#9aacbf"/>
+    <text x="67" y="174" fill="#405d7c" font-size="13" font-weight="600" text-anchor="start">Classe · adaptador de saída em memória</text>
+    <text x="67" y="199" fill="#0f2740" font-size="18" font-weight="700" text-anchor="start">InMemoryContaRepository</text>
+    <text x="67" y="225" fill="#1e293b" font-size="14" font-weight="400" text-anchor="start">Map&lt;string, Conta&gt; guarda as contas por ID.</text>
+    <text x="67" y="245" fill="#1e293b" font-size="14" font-weight="400" text-anchor="start">Map&lt;string, string&gt; resolve chave PIX para ID da conta.</text>
+    <text x="67" y="265" fill="#1e293b" font-size="14" font-weight="400" text-anchor="start">Cada chamada a salvar atualiza uma conta.</text>
+    <text x="705" y="128" fill="#405d7c" font-size="15" font-weight="650" text-anchor="start">Porta da aplicação e entidade de domínio</text>
+    <rect x="705" y="151" width="345" height="105" rx="12" fill="#ffffff" stroke="#9aacbf"/>
+    <text x="721" y="174" fill="#405d7c" font-size="13" font-weight="600" text-anchor="start">Interface · porta de saída</text>
+    <text x="721" y="199" fill="#0f2740" font-size="18" font-weight="700" text-anchor="start">ContaRepository</text>
+    <text x="721" y="225" fill="#1e293b" font-size="14" font-weight="400" text-anchor="start">Contrato de busca por ID ou chave e gravação.</text>
+    <rect x="705" y="284" width="345" height="105" rx="12" fill="#ffffff" stroke="#9aacbf"/>
+    <text x="721" y="307" fill="#405d7c" font-size="13" font-weight="600" text-anchor="start">Classe · domínio</text>
+    <text x="721" y="332" fill="#0f2740" font-size="18" font-weight="700" text-anchor="start">Conta</text>
+    <text x="721" y="358" fill="#1e293b" font-size="14" font-weight="400" text-anchor="start">Objeto guardado pelo adaptador em memória.</text>
+    <path d="M 488 204 H 705" fill="none" stroke="#315c89" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="597" y="193" fill="#28496e" font-size="13" font-weight="600" text-anchor="middle">implementa</text>
+    <path d="M 488 275 H 538 V 338 H 705" fill="none" stroke="#315c89" stroke-width="1.8" marker-end="url(#arrow)"/>
+    <text x="620" y="327" fill="#28496e" font-size="13" font-weight="600" text-anchor="middle">lê e guarda</text>
+    <text x="30" y="428" fill="#405d7c" font-size="15" font-weight="400" text-anchor="start">O protótipo faz duas gravações separadas, sem transação e sem registro persistente do PIX.</text>
+  </g>
+</svg>

@@ -48,16 +48,18 @@ Seguindo as exigências do trabalho, a arquitetura do sistema está documentada 
   * **Nível 1 (Contexto):** Usuário do Banco, Meu Pix, Simulador SPI/DICT (BACEN) e Amazon SES.
   * **Nível 2 (Containers):** Aplicação Web (Vue.js), Core Backend em Arquitetura Hexagonal (Node.js/Express), Message Broker (RabbitMQ), Serviço de Notificações (Node.js Worker) e Banco de Dados (PostgreSQL).
   * **Nível 3 (Componentes):** Core Backend, Aplicação Web e Serviço de Notificações.
+  * **Nível 4 (Código):** API REST, Transferências PIX e Persistência do protótipo. [Diagramas e roteiro de demonstração](docs/diagramas/codigo/README.md).
 
 Para visualizar o DSL localmente:
 
 ```bash
-docker run -it --rm -p 8080:8080 -v "$PWD":/usr/local/structurizr structurizr/lite
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -v "$PWD:/usr/local/structurizr" structurizr/structurizr local
 ```
 
 ## Documentação
 
-* [Diagramas C4 (Contexto, Containers e Componentes)](docs/diagramas/README.md)
+* [Diagramas C4 (Contexto, Containers, Componentes e Código)](docs/diagramas/README.md)
 * [Documento de Decisões Arquiteturais (ADRs)](docs/DECISOES-ARQUITETURAIS.md)
 
 ## Cronograma

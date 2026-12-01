@@ -29,7 +29,7 @@ O escopo funcional documentado e implementado parcialmente compreende:
 
 ## Modelagem Arquitetural (C4 Model & Structurizr)
 
-A documentação arquitetural do sistema segue o **Modelo C4** definido em [`workspace.dsl`](../../workspace.dsl), com as visões de Contexto, Containers e Componentes.
+A documentação arquitetural do sistema segue o **Modelo C4** definido em [`workspace.dsl`](../../workspace.dsl), com as visões de Contexto, Containers, Componentes e Código. As três primeiras descrevem a arquitetura-alvo. O nível 4 documenta o protótipo implementado.
 
 Os PNGs em `images/` são exportações anteriores à adoção do DSL revisado. Está pendente reexportar, no Structurizr em modo escuro, os cinco diagramas (`Contexto`, `Containers`, `Componentes_Core_Backend`, `Componentes_Aplicacao_Web` e `Componentes_Servico_Notificacoes`) e suas cinco legendas (`*-dark-key.png`).
 
@@ -66,10 +66,14 @@ A documentação anterior descrevia componentes Web como telas, usava nomes anti
 #### Serviço de Notificações (Worker)
 O módulo de consumo recebe eventos do RabbitMQ e os encaminha ao módulo de processamento. O processamento solicita o registro de notificações e comprovantes no PostgreSQL e aciona o módulo de entrega, que solicita o envio de e-mails ao Amazon SES. A Aplicação Web consulta os registros pela API REST do Core Backend.
 
+### Nível 4 — Diagramas de Código
+
+As visões de código ampliam a API REST, o Módulo de Gerenciamento de Transferências PIX e o Módulo de Persistência. Cada visão está ligada a um componente do Core Backend por uma visão de imagem no DSL. [Diagramas de código, rastreabilidade, validação e demonstração dos fluxos](codigo/README.md).
+
 ## Estrutura do Repositório
 
 ```
-├── workspace.dsl         # Definição completa dos diagramas C4 (Níveis 1, 2 e 3)
+├── workspace.dsl         # Visões do modelo C4 (Níveis 1 a 4)
 ├── README.md             # Documentação principal do projeto
 ├── docs/                 # Decisões arquiteturais e imagens exportadas dos diagramas
 └── backend/src/          # Código-fonte do protótipo de transferência PIX

@@ -68,13 +68,13 @@ Combinar Hexagonal + Event-Driven, como no exemplo "Event-Driven + Hexagonal" vi
 A especificação exige documentação segundo o modelo C4 com Structurizr, com diagramas de todas as visões no GitHub.
 
 **Decisão.**
-- Manter um único modelo em [`workspace.dsl`](../workspace.dsl) (*diagrams as code*). As visões de Contexto, Containers e Componentes são geradas a partir dele.
+- Manter um único modelo em [`workspace.dsl`](../workspace.dsl) (*diagrams as code*). As visões de Contexto, Containers e Componentes são geradas a partir dele. As visões de código referenciam SVGs locais, cada um associado a um componente existente.
 - Usar `!identifiers hierarchical` para referenciar containers como `meuPix.coreBackend`, o que evita conflito de nomes quando entrarem os componentes.
 - Indicar a **tecnologia e o mecanismo** (REST/HTTPS, SQL, AMQP, síncrono/assíncrono) em cada relacionamento, como pede a especificação ("definição clara dos mecanismos de comunicação").
 - Descrever as visões em [`docs/diagramas/README.md`](diagramas/README.md) para leitura direta no GitHub.
 
 **Consequências.**
-- ✅ Diagramas versionados junto com o código, revisáveis em Pull Request e sem divergência entre visões, porque todas vêm do mesmo modelo.
+- ✅ Diagramas e imagens versionados junto com o código e revisáveis em Pull Request. As visões de código registram as diferenças entre o protótipo e a arquitetura-alvo.
 - ⚠️ A descrição das visões e as exportações precisam acompanhar as mudanças no DSL.
 
 ---
@@ -97,7 +97,7 @@ O time precisa de uma stack conhecida, que rode fácil localmente e tenha tipage
 **Justificativa.**
 Com TypeScript, as portas viram `interface`s verificadas pelo compilador. Assim, um adaptador que não implemente a porta corretamente não compila.
 Uma só linguagem no front e no back também reduz o custo de troca de contexto do time.
-PostgreSQL garante transações ACID, necessárias para o débito e o crédito atômicos.
+PostgreSQL oferece transações ACID para o futuro adaptador poder efetuar débito e crédito em uma única transação. O protótipo usa um repositório em memória com gravações separadas.
 
 **Consequências.**
 - ⚠️ Express não impõe estrutura nenhuma. Por isso o time precisa cuidar para que nada do Express "vaze" para o domínio, e isso será conferido no diagrama de componentes.
