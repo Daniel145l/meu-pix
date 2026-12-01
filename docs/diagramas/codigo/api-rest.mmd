@@ -1,0 +1,9 @@
+flowchart LR
+    subgraph api["Componente ampliado · API REST"]
+        route["Rota Express · main.ts<br/>POST /pix/transferencias<br/>express.json() decodifica o corpo"]
+        controller["Classe · TransferenciaController<br/>Extrai campos e aplica Number(valor)<br/>Responde 201 ou 400 em caso de erro"]
+        route -->|chama criar| controller
+    end
+    useCase["Caso de uso · RealizarTransferenciaPixUseCase<br/>Recebe os dados e aplica as regras da transferência"]
+    controller -->|chama executar| useCase
+    style api fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5

@@ -142,6 +142,11 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
     }
 
     views {
+        properties {
+            "mermaid.url" "https://mermaid.ink"
+            "mermaid.format" "svg"
+        }
+
         systemContext meuPix "Contexto" "Nível 1 (C4) — o Meu Pix, seus usuários e os sistemas externos com os quais se comunica." {
             include *
             autoLayout lr
@@ -169,19 +174,53 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
         }
 
         image meuPix.coreBackend.restApi "Codigo_API_REST" {
-            image "docs/diagramas/codigo/api-rest.svg"
+            mermaid """
+                flowchart LR
+                    subgraph api["Componente ampliado · API REST"]
+                        route["Rota Express · main.ts<br/>POST /pix/transferencias<br/>express.json() decodifica o corpo"]
+                        controller["Classe · TransferenciaController<br/>Extrai campos e aplica Number(valor)<br/>Responde 201 ou 400 em caso de erro"]
+                        route -->|chama criar| controller
+                    end
+                    useCase["Caso de uso · RealizarTransferenciaPixUseCase<br/>Recebe os dados e aplica as regras da transferência"]
+                    controller -->|chama executar| useCase
+                    style api fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+            """
             title "Nível 4 — API REST"
             description "Rota Express e controlador de transferência no protótipo."
         }
 
         image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
-            image "docs/diagramas/codigo/transferencias-pix.svg"
+            mermaid """
+                flowchart LR
+                    subgraph transfer["Componente ampliado · Gerenciamento de Transferências PIX"]
+                        input["Interface · RealizarTransferenciaInput<br/>contaOrigemId, chaveDestino e valor"]
+                        useCase["Classe · RealizarTransferenciaPixUseCase<br/>Busca as contas e rejeita origem e destino iguais<br/>Coordena débito, crédito, gravações e evento"]
+                        useCase -->|recebe o tipo| input
+                    end
+                    account["Entidade · Conta<br/>Aplica regras de débito e crédito"]
+                    repository["Porta de saída · ContaRepository<br/>Busca e salva as contas"]
+                    publisher["Porta de saída · EventPublisher<br/>Recebe PixTransferidoEvent"]
+                    useCase -->|debita e credita| account
+                    useCase -->|busca e salva| repository
+                    useCase -->|publica evento| publisher
+                    style transfer fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+            """
             title "Nível 4 — Gerenciamento de Transferências PIX"
             description "Caso de uso de transferência local, entidade de domínio e portas de saída."
         }
 
         image meuPix.coreBackend.persistence "Codigo_Persistencia" {
-            image "docs/diagramas/codigo/persistencia.svg"
+            mermaid """
+                flowchart LR
+                    subgraph persistence["Componente ampliado · Persistência"]
+                        adapter["Adaptador em memória · InMemoryContaRepository<br/>Indexa contas por ID e chaves PIX por ID de conta<br/>Cada chamada a salvar atualiza uma conta"]
+                    end
+                    repository["Porta de saída · ContaRepository<br/>Contrato de busca por ID ou chave e gravação"]
+                    account["Entidade · Conta<br/>Objeto guardado pelo adaptador"]
+                    adapter -->|implementa| repository
+                    adapter -->|lê e guarda| account
+                    style persistence fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+            """
             title "Nível 4 — Persistência"
             description "Adaptador em memória e sua relação com o contrato da aplicação e a entidade Conta."
         }

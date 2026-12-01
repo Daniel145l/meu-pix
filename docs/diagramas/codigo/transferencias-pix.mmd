@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph transfer["Componente ampliado · Gerenciamento de Transferências PIX"]
+        input["Interface · RealizarTransferenciaInput<br/>contaOrigemId, chaveDestino e valor"]
+        useCase["Classe · RealizarTransferenciaPixUseCase<br/>Busca as contas e rejeita origem e destino iguais<br/>Coordena débito, crédito, gravações e evento"]
+        useCase -->|recebe o tipo| input
+    end
+    account["Entidade · Conta<br/>Aplica regras de débito e crédito"]
+    repository["Porta de saída · ContaRepository<br/>Busca e salva as contas"]
+    publisher["Porta de saída · EventPublisher<br/>Recebe PixTransferidoEvent"]
+    useCase -->|debita e credita| account
+    useCase -->|busca e salva| repository
+    useCase -->|publica evento| publisher
+    style transfer fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
