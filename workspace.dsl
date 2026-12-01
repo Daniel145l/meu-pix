@@ -27,12 +27,17 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             webapp = container "Aplicação Web" "Interface SPA para consultar saldo e extrato, gerenciar chaves PIX, enviar PIX e visualizar notificações." "Vue.js / TypeScript" {
                 tags "Web Browser"
 
-                dashboardView = component "Área de Contas e Movimentações" "Apresenta saldo, extrato e notificações recentes ao usuário." "Componente de interface"
-                pixOperationsView = component "Área de Operações PIX" "Disponibiliza as funcionalidades de gerenciamento de chaves PIX e realização de transferências." "Componente de interface"
-                httpClient = component "Cliente de Comunicação com a API" "Centraliza a comunicação HTTP/JSON entre a aplicação web e o Core Backend." "Serviço de comunicação"
+                accountQueries = component "Consulta de Contas e Movimentações" "Coordena o carregamento e a atualização do saldo e do extrato da conta, incluindo o estado e os erros da consulta." "Lógica da SPA / TypeScript"
+                pixKeys = component "Gestão de Chaves PIX" "Coordena a listagem, o cadastro e a exclusão de chaves da conta e apresenta o resultado de cada operação." "Lógica da SPA / TypeScript"
+                pixTransfer = component "Transferência PIX" "Coordena a entrada e a confirmação dos dados de envio, submete a transferência e apresenta o resultado devolvido pelo Core Backend." "Lógica da SPA / TypeScript"
+                notificationQueries = component "Consulta de Notificações" "Carrega notificações recentes e comprovantes registrados e controla seu estado de apresentação." "Lógica da SPA / TypeScript"
+                httpClient = component "Cliente de Comunicação com a API" "Monta requisições HTTP, interpreta respostas JSON e padroniza erros de comunicação com o Core Backend." "Cliente HTTP / TypeScript"
 
-                dashboardView -> httpClient "Solicita saldo, extrato e notificações"
-                pixOperationsView -> httpClient "Solicita operações com chaves e transferências PIX"
+                accountQueries -> httpClient "Solicita saldo e extrato da conta"
+                pixKeys -> httpClient "Solicita listagem, cadastro e exclusão de chaves PIX"
+                pixTransfer -> httpClient "Submete os dados da transferência PIX"
+                pixTransfer -> accountQueries "Solicita atualização do saldo e do extrato após confirmação do Core"
+                notificationQueries -> httpClient "Solicita notificações recentes e comprovantes"
             }
 
             coreBackend = container "Core Backend" "Núcleo de negócio do Meu Pix, organizado segundo a Arquitetura Hexagonal. Disponibiliza a API REST e reúne os módulos responsáveis pelas contas, chaves PIX e transferências. As integrações externas e o acesso à persistência são realizados por meio de mecanismos de saída desacoplados do domínio." "Node.js / Express / TypeScript" {
@@ -100,9 +105,11 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
         # ---------------------------------------------------------------
         # Relações entre pessoas, componentes e containers
         # ---------------------------------------------------------------
-        usuario -> meuPix.webapp.dashboardView "Consulta saldo, extrato e notificações" "HTTPS"
-        usuario -> meuPix.webapp.pixOperationsView "Gerencia chaves e realiza transferências PIX" "HTTPS"
-        meuPix.webapp.httpClient -> meuPix.coreBackend.restApi "Envia requisições para a API" "JSON / HTTPS"
+        usuario -> meuPix.webapp.accountQueries "Consulta saldo e extrato"
+        usuario -> meuPix.webapp.pixKeys "Gerencia as chaves PIX da conta"
+        usuario -> meuPix.webapp.pixTransfer "Inicia e confirma a transferência PIX"
+        usuario -> meuPix.webapp.notificationQueries "Consulta notificações e comprovantes"
+        meuPix.webapp.httpClient -> meuPix.coreBackend.restApi "Envia consultas e operações à API REST" "JSON / HTTPS"
 
         meuPix.broker -> meuPix.notificationWorker.eventConsumption "Entrega eventos de domínio" "AMQP"
         meuPix.notificationWorker.notificationStorage -> meuPix.database "Armazena notificações e comprovantes" "SQL / TCP"
@@ -125,7 +132,7 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
         # Relações — nível de Container
         # ---------------------------------------------------------------
         usuario -> meuPix.webapp "Acessa pelo navegador" "HTTPS"
-        meuPix.webapp -> meuPix.coreBackend "Faz chamadas à API para contas, saldo, chaves PIX e transferências" "JSON / HTTPS (REST)"
+        meuPix.webapp -> meuPix.coreBackend "Faz chamadas à API para saldo, extrato, chaves, transferências, notificações e comprovantes" "JSON / HTTPS (REST)"
         meuPix.coreBackend -> meuPix.database "Consulta e registra dados de contas, chaves e transações" "SQL / TCP"
         meuPix.coreBackend -> meuPix.broker "Publica eventos de domínio após as operações" "AMQP (assíncrono)"
         meuPix.coreBackend -> spi "Consulta chaves no DICT e solicita liquidação ao SPI" "JSON / HTTPS"
@@ -150,8 +157,9 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             autoLayout lr
         }
 
-        component meuPix.webapp "Componentes_Aplicacao_Web" "Nível 3 (C4) — componentes funcionais da interface SPA." {
-            include *
+        component meuPix.webapp "Componentes_Aplicacao_Web" "Nível 3 (C4) — arquitetura proposta da Aplicação Web, com os fluxos funcionais e a integração com a API REST." {
+            include meuPix.webapp.accountQueries meuPix.webapp.pixKeys meuPix.webapp.pixTransfer meuPix.webapp.notificationQueries meuPix.webapp.httpClient
+            include usuario meuPix.coreBackend.restApi
             autoLayout lr
         }
 

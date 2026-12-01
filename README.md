@@ -20,12 +20,11 @@ O projeto adota **majoritariamente os princípios da Arquitetura Hexagonal**. A 
 
 As justificativas completas, com as alternativas descartadas, estão no [Documento de Decisões Arquiteturais](docs/DECISOES-ARQUITETURAIS.md).
 
-## Funcionalidades Desenvolvidas
+## Escopo funcional e implementação
 
-O escopo funcional implementado e documentado compreende:
+A arquitetura documentada cobre os fluxos abaixo. O código versionado implementa um protótipo de transferência entre contas em memória, com registro do evento no console. A SPA Vue.js e as integrações externas fazem parte da arquitetura proposta.
 
 1. **Gerenciamento de Contas e Saldo:**
-   * Cadastro e autenticação básica de usuários e contas correntes.
    * Consulta de saldo em tempo real e visualização de histórico/extrato de transações.
 
 2. **Gerenciamento de Chaves PIX:**
@@ -44,11 +43,11 @@ O escopo funcional implementado e documentado compreende:
 Seguindo as exigências do trabalho, a arquitetura do sistema está documentada com o **Modelo C4, em código, usando Structurizr DSL**.
 
 * Fonte dos diagramas: [`workspace.dsl`](workspace.dsl), na raiz do repositório.
-* Diagramas renderizados no GitHub (Mermaid), com tabelas de responsabilidades e mecanismos de comunicação: [`docs/diagramas`](docs/diagramas/README.md).
+* Descrição das visões, responsabilidades e situação de implementação: [`docs/diagramas`](docs/diagramas/README.md).
 * **Visões contempladas:**
-  * **Nível 1 (Contexto):** Usuário do Banco ↔ Meu Pix ↔ Simulador SPI/DICT (BACEN).
+  * **Nível 1 (Contexto):** Usuário do Banco, Meu Pix, Simulador SPI/DICT (BACEN) e Amazon SES.
   * **Nível 2 (Containers):** Aplicação Web (Vue.js), Core Backend em Arquitetura Hexagonal (Node.js/Express), Message Broker (RabbitMQ), Serviço de Notificações (Node.js Worker) e Banco de Dados (PostgreSQL).
-  * Nível 3 (Componentes) e Nível 4 (Código): próxima entrega (23/11–24/11).
+  * **Nível 3 (Componentes):** Core Backend, Aplicação Web e Serviço de Notificações.
 
 Para visualizar o DSL localmente:
 
@@ -58,7 +57,7 @@ docker run -it --rm -p 8080:8080 -v "$PWD":/usr/local/structurizr structurizr/li
 
 ## Documentação
 
-* [Diagramas C4 (Contexto e Containers)](docs/diagramas/README.md)
+* [Diagramas C4 (Contexto, Containers e Componentes)](docs/diagramas/README.md)
 * [Documento de Decisões Arquiteturais (ADRs)](docs/DECISOES-ARQUITETURAIS.md)
 
 ## Cronograma
