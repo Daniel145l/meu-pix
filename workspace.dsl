@@ -15,139 +15,147 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             tags "Sistema Externo"
         }
 
+        amazonSes = softwareSystem "Amazon Simple Email Service (SES)" "Serviço externo da AWS utilizado para enviar e-mails transacionais, como avisos de transferência e notificações de operações concluídas." {
+            tags "Sistema Externo"
+        }
+
         # ---------------------------------------------------------------
         # Sistema em foco
         # ---------------------------------------------------------------
-        meuPix = softwareSystem "Meu Pix" "Carteira digital que simula contas bancárias, chaves PIX e transferências instantâneas." {
+        meuPix = softwareSystem "Meu Pix" "Aplicação de simulação de carteira digital e pagamentos instantâneos. Permite que usuários gerenciem suas contas, consultem saldo, cadastrem e gerenciem chaves PIX e realizem transferências instantâneas." {
 
-            webapp = container "Aplicação Web" "Interface (SPA) para consultar saldo e extrato, gerenciar chaves PIX, enviar PIX e visualizar notificações." "Vue.js / TypeScript" {
+            webapp = container "Aplicação Web" "Interface SPA para consultar saldo e extrato, gerenciar chaves PIX, enviar PIX e visualizar notificações." "Vue.js / TypeScript" {
                 tags "Web Browser"
 
-                dashboardView = component "Tela de Saldo e Extrato" "Exibe saldo atual, extrato e notificações recentes" "Vue Component / View"
-                pixTransferView = component "Tela de Transferência e Chaves PIX" "Formulários para gerenciar chaves PIX e iniciar transferências" "Vue Component / View"
-                httpClient = component "Cliente API REST" "Centraliza chamadas HTTP/JSON para o Core Backend" "Axios / Fetch Service"
+                dashboardView = component "Área de Contas e Movimentações" "Apresenta saldo, extrato e notificações recentes ao usuário." "Componente de interface"
+                pixOperationsView = component "Área de Operações PIX" "Disponibiliza as funcionalidades de gerenciamento de chaves PIX e realização de transferências." "Componente de interface"
+                httpClient = component "Cliente de Comunicação com a API" "Centraliza a comunicação HTTP/JSON entre a aplicação web e o Core Backend." "Serviço de comunicação"
 
-                dashboardView -> httpClient "Busca saldo, extrato e notificações"
-                pixTransferView -> httpClient "Envia PIX e gerencia chaves"
+                dashboardView -> httpClient "Solicita saldo, extrato e notificações"
+                pixOperationsView -> httpClient "Solicita operações com chaves e transferências PIX"
             }
 
-            coreBackend = container "Core Backend" "Núcleo de negócio em Arquitetura Hexagonal: expõe a API REST (adaptador de entrada) e executa as regras de contas, chaves e transferências PIX. Fala com o mundo externo apenas por portas de saída (repositórios, gateway SPI e publicador de eventos)." "Node.js / Express / TypeScript" {
+            coreBackend = container "Core Backend" "Núcleo de negócio do Meu Pix, organizado segundo a Arquitetura Hexagonal. Disponibiliza a API REST e reúne os módulos responsáveis pelas contas, chaves PIX e transferências. As integrações externas e o acesso à persistência são realizados por meio de mecanismos de saída desacoplados do domínio." "Node.js / Express / TypeScript" {
                 tags "Hexagonal"
 
-                # Adapters de Entrada (Driving)
-                accountController = component "Account Controller" "Recebe requisições de consulta de saldo e extrato" "REST Controller"
-                transferController = component "Transfer Controller" "Recebe solicitações de iniciação de transferência PIX" "REST Controller"
+                # Componentes organizados por responsabilidade funcional
+                restApi = component "API REST" "Recebe as requisições da aplicação web e encaminha cada operação para o módulo de negócio correspondente." "Camada de entrada"
 
-                # Casos de Uso / Domínio
-                accountUseCase = component "Account & Balance Use Case" "Consulta saldo e histórico de movimentações" "Application Service"
-                transferPixUseCase = component "Transfer PIX Use Case" "Valida saldo, realiza débito/crédito, liquida e publica eventos" "Domain / Application Service"
+                accountManagement = component "Módulo de Gerenciamento de Contas e Saldo" "Gerencia as operações relacionadas às contas dos usuários, incluindo consulta de saldo e histórico de movimentações." "Módulo de negócio"
 
-                # Portas (Interfaces)
-                accountRepoPort = component "Account Repository Port" "Contrato para persistência de contas e saldos" "Port"
-                bacenSpiPort = component "BACEN SPI / DICT Port" "Contrato para consulta de chave e liquidação no SPI" "Port"
-                eventPublisherPort = component "Domain Event Publisher Port" "Contrato para publicação de eventos de domínio" "Port"
+                pixKeyManagement = component "Módulo de Gerenciamento de Chaves PIX" "Gerencia o ciclo de vida das chaves PIX dos usuários, incluindo cadastro, consulta, validação e exclusão." "Módulo de negócio"
 
-                # Adapters de Saída (Driven)
-                pgAccountAdapter = component "PostgreSQL Account Adapter" "Executa operações de contas e transações no banco" "Outbound Adapter"
-                spiDictAdapter = component "SPI / DICT Adapter" "Integra com o simulador externo do SPI / DICT" "Outbound Adapter"
-                brokerPublisherAdapter = component "Message Broker Adapter" "Publica eventos de domínio no broker" "Outbound Adapter"
+                pixTransferManagement = component "Módulo de Gerenciamento de Transferências PIX" "Coordena as transferências PIX, incluindo validações, verificação de saldo, débito, crédito e acompanhamento da liquidação." "Módulo de negócio"
 
-                # Fluxos internos — Consulta de Saldo e Extrato
-                accountController -> accountUseCase "Consulta saldo e extrato"
-                accountUseCase -> accountRepoPort "Solicita dados da conta"
-                accountRepoPort -> pgAccountAdapter "Implementado por"
+                spiDictIntegration = component "Módulo de Integração SPI/DICT" "Concentra a comunicação com o DICT para operações envolvendo chaves e com o SPI para envio e liquidação de transferências." "Módulo de integração"
 
-                # Fluxos internos — Transferência PIX
-                transferController -> transferPixUseCase "Inicia transferência PIX"
-                transferPixUseCase -> accountRepoPort "Valida saldo e registra débito/crédito"
-                transferPixUseCase -> bacenSpiPort "Consulta DICT e envia ordem SPI"
-                bacenSpiPort -> spiDictAdapter "Implementado por"
-                transferPixUseCase -> eventPublisherPort "Publica evento de transferência"
-                eventPublisherPort -> brokerPublisherAdapter "Implementado por"
+                persistence = component "Módulo de Persistência" "Realiza o acesso aos dados de usuários, contas, saldos, chaves PIX e transações, mantendo os detalhes do banco de dados fora dos módulos de negócio." "Módulo de infraestrutura"
+
+                eventManagement = component "Módulo de Gerenciamento de Eventos" "Publica eventos de domínio relacionados às operações realizadas, permitindo que outros serviços reajam de forma assíncrona." "Módulo de integração"
+
+                notificationManagement = component "Módulo de Consulta de Notificações" "Disponibiliza as notificações e os comprovantes registrados para consulta pelo usuário na aplicação web." "Módulo de negócio"
+
+                # Dependências entre os módulos
+                restApi -> accountManagement "Encaminha consultas de contas, saldo e extrato"
+                restApi -> pixKeyManagement "Encaminha operações de gerenciamento de chaves PIX"
+                restApi -> pixTransferManagement "Encaminha solicitações de transferência PIX"
+                restApi -> notificationManagement "Encaminha consultas de notificações e comprovantes"
+
+                accountManagement -> persistence "Consulta dados de contas, saldos e movimentações"
+                pixKeyManagement -> persistence "Consulta e registra dados das chaves PIX"
+                pixKeyManagement -> spiDictIntegration "Realiza operações de chave que exigem comunicação com o DICT"
+
+                pixTransferManagement -> accountManagement "Consulta saldo e solicita operações sobre as contas"
+                pixTransferManagement -> pixKeyManagement "Obtém informações necessárias sobre a chave de destino"
+                pixTransferManagement -> spiDictIntegration "Solicita consulta de chave externa e liquidação da transferência"
+                pixTransferManagement -> persistence "Registra informações da transferência"
+                pixTransferManagement -> eventManagement "Solicita a publicação dos eventos da transferência"
+                notificationManagement -> persistence "Consulta notificações e comprovantes registrados"
             }
 
-            broker = container "Message Broker" "Fila/tópico de eventos de domínio (ex.: PixEnviado, PixRecebido, ChavePixCadastrada). Desacopla quem produz o evento de quem reage a ele." "RabbitMQ" {
+            broker = container "Message Broker" "Fila ou tópico de eventos de domínio, como PixEnviado, PixRecebido e ChavePixCadastrada. Desacopla os serviços produtores dos consumidores de eventos." "RabbitMQ" {
                 tags "Fila"
             }
 
-            notificationWorker = container "Serviço de Notificações" "Consumidor assíncrono dos eventos de domínio: gera comprovantes e notificações de operações concluídas e as registra para o usuário." "Node.js Worker / TypeScript" {
+            notificationWorker = container "Serviço de Notificações" "Consome eventos de domínio de forma assíncrona, prepara comprovantes e notificações de operações e coordena sua entrega ao usuário." "Node.js Worker / TypeScript" {
 
-                eventConsumer = component "Consumidor de Eventos PIX" "Escuta eventos PixEnviado / PixRecebido no broker" "AMQP Consumer"
-                receiptGenerator = component "Gerador de Comprovante e Alerta" "Monta o comprovante e a mensagem de operação concluída" "Domain / Application Service"
-                notificationRepo = component "Repositório de Notificações" "Persiste notificações e comprovantes no banco" "Repository / Adapter"
-                notifierSender = component "Emissor de Notificação" "Despacha alerta in-app / e-mail simulado ao usuário" "Notifier Adapter"
+                eventConsumption = component "Módulo de Consumo de Eventos" "Recebe os eventos publicados pelo Core Backend e identifica as notificações que precisam ser processadas." "Módulo de integração"
 
-                eventConsumer -> receiptGenerator "Encaminha payload do evento"
-                receiptGenerator -> notificationRepo "Salva comprovante e notificação"
-                receiptGenerator -> notifierSender "Dispara entrega ao usuário"
+                notificationProcessing = component "Módulo de Processamento de Notificações" "Interpreta os eventos, prepara os dados das notificações e gera os comprovantes das operações." "Módulo de negócio"
+
+                notificationStorage = component "Módulo de Registro de Notificações" "Armazena as notificações e os comprovantes para consulta posterior pelo usuário." "Módulo de persistência"
+
+                notificationDelivery = component "Módulo de Entrega de Notificações" "Coordena o envio de notificações ao usuário pelos canais disponíveis, incluindo notificações na aplicação e e-mail." "Módulo de integração"
+
+                eventConsumption -> notificationProcessing "Encaminha os eventos recebidos"
+                notificationProcessing -> notificationStorage "Solicita o registro da notificação e do comprovante"
+                notificationProcessing -> notificationDelivery "Solicita a entrega da notificação"
             }
 
-            database = container "Banco de Dados" "Armazena usuários, contas, saldos, chaves PIX, transações (extrato) e notificações." "PostgreSQL (Supabase)" {
+            database = container "Banco de Dados" "Armazena usuários, contas, saldos, chaves PIX, transações, notificações e comprovantes." "PostgreSQL (Supabase)" {
                 tags "Banco de Dados"
             }
         }
 
         # ---------------------------------------------------------------
-        # Relações de Componente — Aplicação Web e Serviço de Notificações
+        # Relações entre pessoas, componentes e containers
         # ---------------------------------------------------------------
         usuario -> meuPix.webapp.dashboardView "Consulta saldo, extrato e notificações" "HTTPS"
-        usuario -> meuPix.webapp.pixTransferView "Gerencia chaves e envia PIX" "HTTPS"
-        meuPix.webapp.httpClient -> meuPix.coreBackend "Envia requisições REST/JSON" "JSON / HTTPS"
+        usuario -> meuPix.webapp.pixOperationsView "Gerencia chaves e realiza transferências PIX" "HTTPS"
+        meuPix.webapp.httpClient -> meuPix.coreBackend.restApi "Envia requisições para a API" "JSON / HTTPS"
 
-        meuPix.broker -> meuPix.notificationWorker.eventConsumer "Entrega eventos PixEnviado / PixRecebido" "AMQP"
-        meuPix.notificationWorker.notificationRepo -> meuPix.database "Grava notificações e comprovantes" "SQL / TCP"
-        meuPix.notificationWorker.notifierSender -> usuario "Envia notificação de operação concluída" "In-app / E-mail (simulado)"
+        meuPix.broker -> meuPix.notificationWorker.eventConsumption "Entrega eventos de domínio" "AMQP"
+        meuPix.notificationWorker.notificationStorage -> meuPix.database "Armazena notificações e comprovantes" "SQL / TCP"
+        meuPix.notificationWorker.notificationDelivery -> amazonSes "Solicita o envio de e-mails transacionais" "HTTPS / API AWS"
+        amazonSes -> usuario "Entrega e-mails de notificação" "E-mail"
 
-        # ---------------------------------------------------------------
-        # Relações — nível de Componente (integrações com containers/sistemas)
-        # ---------------------------------------------------------------
-        meuPix.webapp -> meuPix.coreBackend.accountController "Consulta saldo e extrato" "JSON / HTTPS (REST)"
-        meuPix.webapp -> meuPix.coreBackend.transferController "Solicita transferência PIX" "JSON / HTTPS (REST)"
-        meuPix.coreBackend.pgAccountAdapter -> meuPix.database "Lê e grava contas e transações" "SQL / TCP"
-        meuPix.coreBackend.spiDictAdapter -> spi "Consulta chave no DICT e envia ordem ao SPI" "JSON / HTTPS"
-        meuPix.coreBackend.brokerPublisherAdapter -> meuPix.broker "Publica eventos de domínio" "AMQP"
+        meuPix.coreBackend.persistence -> meuPix.database "Lê e grava dados do sistema" "SQL / TCP"
+        meuPix.coreBackend.spiDictIntegration -> spi "Consulta chaves no DICT e envia ordens ao SPI" "JSON / HTTPS"
+        meuPix.coreBackend.eventManagement -> meuPix.broker "Publica eventos de domínio" "AMQP"
 
         # ---------------------------------------------------------------
         # Relações — nível de Contexto
         # ---------------------------------------------------------------
-        usuario -> meuPix "Consulta saldo/extrato, gerencia chaves PIX e envia PIX"
-        meuPix -> usuario "Notifica operações concluídas"
-        meuPix -> spi "Resolve chaves de outras instituições e envia ordens PIX interbancárias"
+        usuario -> meuPix "Consulta saldo/extrato, gerencia chaves PIX e realiza transferências"
+        meuPix -> usuario "Disponibiliza informações e notificações sobre as operações"
+        meuPix -> spi "Consulta chaves no DICT e envia ordens PIX ao SPI"
+        meuPix -> amazonSes "Utiliza o serviço de envio de e-mails transacionais"
 
         # ---------------------------------------------------------------
         # Relações — nível de Container
         # ---------------------------------------------------------------
         usuario -> meuPix.webapp "Acessa pelo navegador" "HTTPS"
-        meuPix.webapp -> meuPix.coreBackend "Faz chamadas à API (saldo, extrato, chaves, PIX, notificações)" "JSON / HTTPS (REST)"
-        meuPix.coreBackend -> meuPix.database "Lê e grava contas, chaves PIX e transações (débito e crédito na mesma transação)" "SQL / TCP"
-        meuPix.coreBackend -> meuPix.broker "Publica eventos de domínio após concluir a operação" "AMQP (assíncrono)"
-        meuPix.coreBackend -> spi "Consulta chave no DICT e envia ordem de pagamento ao SPI" "JSON / HTTPS (síncrono)"
-        meuPix.notificationWorker -> meuPix.broker "Consome eventos PixEnviado / PixRecebido" "AMQP (assíncrono)"
+        meuPix.webapp -> meuPix.coreBackend "Faz chamadas à API para contas, saldo, chaves PIX e transferências" "JSON / HTTPS (REST)"
+        meuPix.coreBackend -> meuPix.database "Consulta e registra dados de contas, chaves e transações" "SQL / TCP"
+        meuPix.coreBackend -> meuPix.broker "Publica eventos de domínio após as operações" "AMQP (assíncrono)"
+        meuPix.coreBackend -> spi "Consulta chaves no DICT e solicita liquidação ao SPI" "JSON / HTTPS"
+        meuPix.notificationWorker -> meuPix.broker "Consome eventos de domínio" "AMQP (assíncrono)"
         meuPix.notificationWorker -> meuPix.database "Registra notificações e comprovantes" "SQL / TCP"
+        meuPix.notificationWorker -> amazonSes "Solicita o envio de e-mails" "HTTPS / API AWS"
     }
 
     views {
-        systemContext meuPix "Contexto" "Nível 1 (C4) — o Meu Pix, quem o usa e com quais sistemas externos ele se comunica." {
+        systemContext meuPix "Contexto" "Nível 1 (C4) — o Meu Pix, seus usuários e os sistemas externos com os quais se comunica." {
             include *
             autoLayout lr
         }
 
-        container meuPix "Containers" "Nível 2 (C4) — unidades executáveis/implantáveis do Meu Pix, suas tecnologias e mecanismos de comunicação." {
+        container meuPix "Containers" "Nível 2 (C4) — unidades executáveis do Meu Pix, suas tecnologias e mecanismos de comunicação." {
             include *
             autoLayout lr
         }
 
-        component meuPix.coreBackend "Componentes_Core_Backend" "Nível 3 (C4) — componentes internos do Core Backend em Arquitetura Hexagonal." {
+        component meuPix.coreBackend "Componentes_Core_Backend" "Nível 3 (C4) — módulos lógicos do Core Backend, organizados por responsabilidades funcionais e integrados segundo a Arquitetura Hexagonal." {
             include *
             autoLayout lr
         }
 
-        component meuPix.webapp "Componentes_Aplicacao_Web" "Nível 3 (C4) — componentes da interface SPA em Vue.js / TypeScript." {
+        component meuPix.webapp "Componentes_Aplicacao_Web" "Nível 3 (C4) — componentes funcionais da interface SPA." {
             include *
             autoLayout lr
         }
 
-        component meuPix.notificationWorker "Componentes_Servico_Notificacoes" "Nível 3 (C4) — componentes do worker assíncrono de notificações." {
+        component meuPix.notificationWorker "Componentes_Servico_Notificacoes" "Nível 3 (C4) — módulos lógicos responsáveis pelo processamento, registro e entrega de notificações." {
             include *
             autoLayout lr
         }
