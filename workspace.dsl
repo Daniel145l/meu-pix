@@ -175,15 +175,27 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
         image meuPix.coreBackend.restApi "Codigo_API_REST" {
             mermaid """
-                flowchart LR
-                    subgraph api["Componente ampliado · API REST"]
-                        route["Rota Express · main.ts<br/>POST /pix/transferencias<br/>express.json() decodifica o corpo"]
-                        controller["Classe · TransferenciaController<br/>Extrai campos e aplica Number(valor)<br/>Responde 201 ou 400 em caso de erro"]
-                        route -->|chama criar| controller
-                    end
-                    useCase["Caso de uso · RealizarTransferenciaPixUseCase<br/>Recebe os dados e aplica as regras da transferência"]
-                    controller -->|chama executar| useCase
-                    style api fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+                classDiagram
+                    direction TB
+
+                    namespace API_REST {
+                        class Main["main.ts"] {
+                            <<module>>
+                        }
+
+                        class TransferenciaController {
+                            -RealizarTransferenciaPixUseCase realizarTransferenciaPixUseCase
+                            +criar(req: Request, res: Response) Promise~Response~
+                        }
+                    }
+
+                    class RealizarTransferenciaPixUseCase {
+                        +executar(input: RealizarTransferenciaInput)
+                    }
+
+                    Main ..> TransferenciaController : instancia e chama criar
+                    TransferenciaController ..> RealizarTransferenciaPixUseCase : chama executar
+                    note for Main "POST /pix/transferencias<br/>Middleware express.json()"
             """
             title "Nível 4 — API REST"
             description "Rota Express e controlador de transferência no protótipo."
@@ -191,19 +203,48 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
         image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
             mermaid """
-                flowchart LR
-                    subgraph transfer["Componente ampliado · Gerenciamento de Transferências PIX"]
-                        input["Interface · RealizarTransferenciaInput<br/>contaOrigemId, chaveDestino e valor"]
-                        useCase["Classe · RealizarTransferenciaPixUseCase<br/>Busca as contas e rejeita origem e destino iguais<br/>Coordena débito, crédito, gravações e evento"]
-                        useCase -->|recebe o tipo| input
-                    end
-                    account["Entidade · Conta<br/>Aplica regras de débito e crédito"]
-                    repository["Porta de saída · ContaRepository<br/>Busca e salva as contas"]
-                    publisher["Porta de saída · EventPublisher<br/>Recebe PixTransferidoEvent"]
-                    useCase -->|debita e credita| account
-                    useCase -->|busca e salva| repository
-                    useCase -->|publica evento| publisher
-                    style transfer fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+                classDiagram
+                    direction TB
+
+                    namespace Gerenciamento_de_Transferencias_PIX {
+                        class RealizarTransferenciaPixUseCase {
+                            -ContaRepository contaRepository
+                            -EventPublisher eventPublisher
+                            +executar(input: RealizarTransferenciaInput)
+                        }
+
+                        class RealizarTransferenciaInput {
+                            <<interface>>
+                            +string contaOrigemId
+                            +string chaveDestino
+                            +number valor
+                        }
+                    }
+
+                    class Conta {
+                        +string id
+                        -number _saldo
+                        +number saldo
+                        +debitar(valor: number) void
+                        +creditar(valor: number) void
+                    }
+
+                    class ContaRepository {
+                        <<interface>>
+                        +buscarPorId(id: string) Promise~Conta | null~
+                        +buscarPorChavePix(chave: string) Promise~Conta | null~
+                        +salvar(conta: Conta) Promise~void~
+                    }
+
+                    class EventPublisher {
+                        <<interface>>
+                        +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
+                    }
+
+                    RealizarTransferenciaPixUseCase ..> RealizarTransferenciaInput : recebe
+                    RealizarTransferenciaPixUseCase ..> Conta : debita e credita
+                    RealizarTransferenciaPixUseCase ..> ContaRepository : busca e salva contas
+                    RealizarTransferenciaPixUseCase ..> EventPublisher : publica evento
             """
             title "Nível 4 — Gerenciamento de Transferências PIX"
             description "Caso de uso de transferência local, entidade de domínio e portas de saída."
@@ -211,15 +252,34 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
         image meuPix.coreBackend.persistence "Codigo_Persistencia" {
             mermaid """
-                flowchart LR
-                    subgraph persistence["Componente ampliado · Persistência"]
-                        adapter["Adaptador em memória · InMemoryContaRepository<br/>Indexa contas por ID e chaves PIX por ID de conta<br/>Cada chamada a salvar atualiza uma conta"]
-                    end
-                    repository["Porta de saída · ContaRepository<br/>Contrato de busca por ID ou chave e gravação"]
-                    account["Entidade · Conta<br/>Objeto guardado pelo adaptador"]
-                    adapter -->|implementa| repository
-                    adapter -->|lê e guarda| account
-                    style persistence fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+                classDiagram
+                    direction TB
+
+                    namespace Persistencia {
+                        class InMemoryContaRepository {
+                            -Map contas
+                            -Map chavesPix
+                            +buscarPorId(id: string) Promise~Conta | null~
+                            +buscarPorChavePix(chave: string) Promise~Conta | null~
+                            +salvar(conta: Conta) Promise~void~
+                        }
+                    }
+
+                    class ContaRepository {
+                        <<interface>>
+                        +buscarPorId(id: string) Promise~Conta | null~
+                        +buscarPorChavePix(chave: string) Promise~Conta | null~
+                        +salvar(conta: Conta) Promise~void~
+                    }
+
+                    class Conta {
+                        +string id
+                        +number saldo
+                    }
+
+                    InMemoryContaRepository ..|> ContaRepository : implementa
+                    InMemoryContaRepository --> Conta : indexa por ID
+                    ContaRepository ..> Conta : consulta e salva
             """
             title "Nível 4 — Persistência"
             description "Adaptador em memória e sua relação com o contrato da aplicação e a entidade Conta."

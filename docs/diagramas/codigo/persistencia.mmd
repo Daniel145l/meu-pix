@@ -1,9 +1,28 @@
-flowchart LR
-    subgraph persistence["Componente ampliado · Persistência"]
-        adapter["Adaptador em memória · InMemoryContaRepository<br/>Indexa contas por ID e chaves PIX por ID de conta<br/>Cada chamada a salvar atualiza uma conta"]
-    end
-    repository["Porta de saída · ContaRepository<br/>Contrato de busca por ID ou chave e gravação"]
-    account["Entidade · Conta<br/>Objeto guardado pelo adaptador"]
-    adapter -->|implementa| repository
-    adapter -->|lê e guarda| account
-    style persistence fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+classDiagram
+    direction TB
+
+    namespace Persistencia {
+        class InMemoryContaRepository {
+            -Map contas
+            -Map chavesPix
+            +buscarPorId(id: string) Promise~Conta | null~
+            +buscarPorChavePix(chave: string) Promise~Conta | null~
+            +salvar(conta: Conta) Promise~void~
+        }
+    }
+
+    class ContaRepository {
+        <<interface>>
+        +buscarPorId(id: string) Promise~Conta | null~
+        +buscarPorChavePix(chave: string) Promise~Conta | null~
+        +salvar(conta: Conta) Promise~void~
+    }
+
+    class Conta {
+        +string id
+        +number saldo
+    }
+
+    InMemoryContaRepository ..|> ContaRepository : implementa
+    InMemoryContaRepository --> Conta : indexa por ID
+    ContaRepository ..> Conta : consulta e salva

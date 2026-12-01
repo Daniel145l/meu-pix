@@ -1,13 +1,42 @@
-flowchart LR
-    subgraph transfer["Componente ampliado · Gerenciamento de Transferências PIX"]
-        input["Interface · RealizarTransferenciaInput<br/>contaOrigemId, chaveDestino e valor"]
-        useCase["Classe · RealizarTransferenciaPixUseCase<br/>Busca as contas e rejeita origem e destino iguais<br/>Coordena débito, crédito, gravações e evento"]
-        useCase -->|recebe o tipo| input
-    end
-    account["Entidade · Conta<br/>Aplica regras de débito e crédito"]
-    repository["Porta de saída · ContaRepository<br/>Busca e salva as contas"]
-    publisher["Porta de saída · EventPublisher<br/>Recebe PixTransferidoEvent"]
-    useCase -->|debita e credita| account
-    useCase -->|busca e salva| repository
-    useCase -->|publica evento| publisher
-    style transfer fill:#eff6ff,stroke:#6385ae,stroke-dasharray:7 5
+classDiagram
+    direction TB
+
+    namespace Gerenciamento_de_Transferencias_PIX {
+        class RealizarTransferenciaPixUseCase {
+            -ContaRepository contaRepository
+            -EventPublisher eventPublisher
+            +executar(input: RealizarTransferenciaInput)
+        }
+
+        class RealizarTransferenciaInput {
+            <<interface>>
+            +string contaOrigemId
+            +string chaveDestino
+            +number valor
+        }
+    }
+
+    class Conta {
+        +string id
+        -number _saldo
+        +number saldo
+        +debitar(valor: number) void
+        +creditar(valor: number) void
+    }
+
+    class ContaRepository {
+        <<interface>>
+        +buscarPorId(id: string) Promise~Conta | null~
+        +buscarPorChavePix(chave: string) Promise~Conta | null~
+        +salvar(conta: Conta) Promise~void~
+    }
+
+    class EventPublisher {
+        <<interface>>
+        +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
+    }
+
+    RealizarTransferenciaPixUseCase ..> RealizarTransferenciaInput : recebe
+    RealizarTransferenciaPixUseCase ..> Conta : debita e credita
+    RealizarTransferenciaPixUseCase ..> ContaRepository : busca e salva contas
+    RealizarTransferenciaPixUseCase ..> EventPublisher : publica evento
