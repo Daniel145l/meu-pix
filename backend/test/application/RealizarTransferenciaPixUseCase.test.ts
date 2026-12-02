@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { InMemoryContaRepository } from "../../src/adapters/out/memory/InMemoryContaRepository";
+import { InMemoryTransacaoRepository } from "../../src/adapters/out/memory/InMemoryTransacaoRepository";
 import type {
   EventPublisher,
   PixRecebidoEvent,
@@ -26,12 +27,13 @@ class EventPublisherFalso implements EventPublisher {
 function montar() {
   const contas = new InMemoryContaRepository();
   const eventos = new EventPublisherFalso();
-  const useCase = new RealizarTransferenciaPixUseCase(contas, eventos);
-  return { contas, eventos, useCase };
+  const transacoes = new InMemoryTransacaoRepository();
+  const useCase = new RealizarTransferenciaPixUseCase(contas, eventos, transacoes);
+  return { contas, eventos, transacoes, useCase };
 }
 
 test("transferência atualiza os saldos e publica os eventos de envio e recebimento", async () => {
-  const { contas, eventos, useCase } = montar();
+  const { contas, eventos, transacoes, useCase } = montar();
 
   const resultado = await useCase.executar({
     contaOrigemId: "conta-1",
@@ -57,10 +59,20 @@ test("transferência atualiza os saldos e publica os eventos de envio e recebime
     valor: 100,
     dataHora,
   }]);
+  const enviadas = await transacoes.listarPorConta("conta-1");
+  const recebidas = await transacoes.listarPorConta("conta-2");
+  assert.equal(enviadas.length, 1);
+  assert.deepEqual(enviadas, recebidas);
+  const [transacao] = recebidas;
+  assert.ok(transacao);
+  assert.equal(transacao.id, resultado.transacaoId);
+  assert.equal(transacao.dataHora, dataHora);
+  assert.equal(transacao.valor, 100);
+  assert.deepEqual(await transacoes.listarPorConta("outra-conta"), []);
 });
 
 test("saldo insuficiente mantém os saldos e não publica eventos", async () => {
-  const { contas, eventos, useCase } = montar();
+  const { contas, eventos, transacoes, useCase } = montar();
 
   await assert.rejects(
     useCase.executar({ contaOrigemId: "conta-2", chaveDestino: "ana@email.com", valor: 999 }),
@@ -71,4 +83,5 @@ test("saldo insuficiente mantém os saldos e não publica eventos", async () => 
   assert.equal((await contas.buscarPorId("conta-1"))?.saldo, 1000);
   assert.deepEqual(eventos.transferidos, []);
   assert.deepEqual(eventos.recebidos, []);
+  assert.deepEqual(await transacoes.listarPorConta("conta-2"), []);
 });

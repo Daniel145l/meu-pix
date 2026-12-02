@@ -1,5 +1,8 @@
-import { ContaRepository } from "../ports/out/ContaRepository";
-import { EventPublisher } from "../ports/out/EventPublisher";
+import { randomUUID } from "node:crypto";
+import { Transacao } from "../../domain/entities/Transacao";
+import type { ContaRepository } from "../ports/out/ContaRepository";
+import type { EventPublisher } from "../ports/out/EventPublisher";
+import type { TransacaoRepository } from "../ports/out/TransacaoRepository";
 
 export interface RealizarTransferenciaInput {
   contaOrigemId: string;
@@ -10,7 +13,8 @@ export interface RealizarTransferenciaInput {
 export class RealizarTransferenciaPixUseCase {
   constructor (
     private readonly contaRepository: ContaRepository,
-    private readonly eventPublisher: EventPublisher
+    private readonly eventPublisher: EventPublisher,
+    private readonly transacaoRepository: TransacaoRepository
   ) {}
 
   async executar(input: RealizarTransferenciaInput) {
@@ -34,25 +38,34 @@ export class RealizarTransferenciaPixUseCase {
     await this.contaRepository.salvar(contaOrigem);
     await this.contaRepository.salvar(contaDestino);
 
-    const dataHora = new Date().toISOString();
+    const transacao = new Transacao(
+      randomUUID(),
+      contaOrigem.id,
+      contaDestino.id,
+      input.chaveDestino,
+      input.valor,
+      new Date().toISOString()
+    );
+    await this.transacaoRepository.registrar(transacao);
 
     await this.eventPublisher.publicarPixTransferido({
       origemId: contaOrigem.id,
       destinoId: contaDestino.id,
       chaveDestino: input.chaveDestino,
       valor: input.valor,
-      dataHora,
+      dataHora: transacao.dataHora,
     });
 
     await this.eventPublisher.publicarPixRecebido({
       destinoId: contaDestino.id,
       origemId: contaOrigem.id,
       valor: input.valor,
-      dataHora,
+      dataHora: transacao.dataHora,
     });
 
     return {
       status: "CONCLUIDA",
+      transacaoId: transacao.id,
       origemId: contaOrigem.id,
       destinoId: contaDestino.id,
       valor: input.valor,
