@@ -34,12 +34,21 @@ export class RealizarTransferenciaPixUseCase {
     await this.contaRepository.salvar(contaOrigem);
     await this.contaRepository.salvar(contaDestino);
 
+    const dataHora = new Date().toISOString();
+
     await this.eventPublisher.publicarPixTransferido({
       origemId: contaOrigem.id,
       destinoId: contaDestino.id,
       chaveDestino: input.chaveDestino,
       valor: input.valor,
-      dataHora: new Date().toISOString(),
+      dataHora,
+    });
+
+    await this.eventPublisher.publicarPixRecebido({
+      destinoId: contaDestino.id,
+      origemId: contaOrigem.id,
+      valor: input.valor,
+      dataHora,
     });
 
     return {
