@@ -10,17 +10,18 @@ export class Conta {
   }
 
   debitar(valor: number): void {
-    if(valor <= 0) {
+    if (!Number.isFinite(valor) || valor <= 0) {
       throw new Error("O valor da transferência precisa ser maior que 0");
-    }else if(this._saldo <= 0) {
-      throw new Error("Saldo insulficiente");
+    }
+    if (valor > this._saldo) {
+      throw new Error("Saldo insuficiente");
     }
 
     this._saldo -= valor;
   }
 
   creditar(valor: number): void {
-    if(valor <= 0) {
+    if (!Number.isFinite(valor) || valor <= 0) {
       throw new Error("O valor deve ser maior que 0")
     }
 
