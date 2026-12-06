@@ -36,8 +36,7 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                 accountQueries -> httpClient "Solicita saldo e extrato da conta"
                 pixKeys -> httpClient "Solicita listagem, cadastro e exclusão de chaves PIX"
                 pixTransfer -> httpClient "Submete os dados da transferência PIX"
-                pixTransfer -> accountQueries "Solicita atualização do saldo e do extrato após confirmação do Core"
-                notificationQueries -> httpClient "Solicita notificações recentes e comprovantes"
+                notificationQueries -> httpClient "Solicita notificações"
             }
 
             coreBackend = container "Core Backend" "Núcleo de negócio do Meu Pix, organizado segundo a Arquitetura Hexagonal. Disponibiliza a API REST e reúne os módulos responsáveis pelas contas, chaves PIX e transferências. As integrações externas e o acesso à persistência são realizados por meio de mecanismos de saída desacoplados do domínio." "Node.js / Express / TypeScript" {
@@ -102,43 +101,46 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             }
         }
 
-        # ---------------------------------------------------------------
-        # Relações entre pessoas, componentes e containers
-        # ---------------------------------------------------------------
-        usuario -> meuPix.webapp.accountQueries "Consulta saldo e extrato"
-        usuario -> meuPix.webapp.pixKeys "Gerencia as chaves PIX da conta"
-        usuario -> meuPix.webapp.pixTransfer "Inicia e confirma a transferência PIX"
-        usuario -> meuPix.webapp.notificationQueries "Consulta notificações e comprovantes"
-        meuPix.webapp.httpClient -> meuPix.coreBackend.restApi "Envia consultas e operações à API REST" "JSON / HTTPS"
-
-        meuPix.broker -> meuPix.notificationWorker.eventConsumption "Entrega eventos de domínio" "AMQP"
-        meuPix.notificationWorker.notificationStorage -> meuPix.database "Armazena notificações e comprovantes" "SQL / TCP"
-        meuPix.notificationWorker.notificationDelivery -> amazonSes "Solicita o envio de e-mails transacionais" "HTTPS / API AWS"
-        amazonSes -> usuario "Entrega e-mails de notificação" "E-mail"
-
-        meuPix.coreBackend.persistence -> meuPix.database "Lê e grava dados do sistema" "SQL / TCP"
-        meuPix.coreBackend.spiDictIntegration -> spi "Consulta chaves no DICT e envia ordens ao SPI" "JSON / HTTPS"
-        meuPix.coreBackend.eventManagement -> meuPix.broker "Publica eventos de domínio" "AMQP"
 
         # ---------------------------------------------------------------
         # Relações — nível de Contexto
         # ---------------------------------------------------------------
-        usuario -> meuPix "Consulta saldo/extrato, gerencia chaves PIX e realiza transferências"
+        usuario -> meuPix "Consulta informações, notificações, gerencia chaves PIX e realiza transferências"
         meuPix -> usuario "Disponibiliza informações e notificações sobre as operações"
-        meuPix -> spi "Consulta chaves no DICT e envia ordens PIX ao SPI"
-        meuPix -> amazonSes "Utiliza o serviço de envio de e-mails transacionais"
+        meuPix -> spi "Consulta chaves no DICT e envia ordens ao SPI" "JSON / HTTPS"
+        meuPix -> amazonSes "Utiliza o serviço de envio de e-mails transacionais" "HTTPS"
 
         # ---------------------------------------------------------------
         # Relações — nível de Container
         # ---------------------------------------------------------------
         usuario -> meuPix.webapp "Acessa pelo navegador" "HTTPS"
-        meuPix.webapp -> meuPix.coreBackend "Faz chamadas à API para saldo, extrato, chaves, transferências, notificações e comprovantes" "JSON / HTTPS (REST)"
+        meuPix.webapp -> meuPix.coreBackend "Realiza consultas e solicita operações por meio da API REST" "JSON / HTTPS"
         meuPix.coreBackend -> meuPix.database "Consulta e registra dados de contas, chaves e transações" "SQL / TCP"
         meuPix.coreBackend -> meuPix.broker "Publica eventos de domínio após as operações" "AMQP (assíncrono)"
-        meuPix.coreBackend -> spi "Consulta chaves no DICT e solicita liquidação ao SPI" "JSON / HTTPS"
         meuPix.notificationWorker -> meuPix.broker "Consome eventos de domínio" "AMQP (assíncrono)"
         meuPix.notificationWorker -> meuPix.database "Registra notificações e comprovantes" "SQL / TCP"
-        meuPix.notificationWorker -> amazonSes "Solicita o envio de e-mails" "HTTPS / API AWS"
+        meuPix.coreBackend -> spi "Consulta chaves no DICT e envia ordens ao SPI" "JSON / HTTPS
+        meuPix.notificationWorker -> amazonSes "Solicita o envio de e-mails transacionais" "HTTPS / API AWS"
+        amazonSes -> usuario "Entrega e-mails de notificação" "E-mail"
+
+        # ---------------------------------------------------------------
+        # Relações — nível de Componentes
+        # ---------------------------------------------------------------
+        usuario -> meuPix.webapp.accountQueries "Consulta saldo e extrato"
+        usuario -> meuPix.webapp.pixKeys "Gerencia as chaves PIX da conta"
+        usuario -> meuPix.webapp.pixTransfer "Inicia e confirma transferências PIX"
+        usuario -> meuPix.webapp.notificationQueries "Consulta notificações e comprovantes"
+
+        meuPix.webapp.httpClient -> meuPix.coreBackend.restApi "Envia consultas e solicita operações à API REST" "JSON / HTTPS"
+
+        meuPix.coreBackend.persistence -> meuPix.database "Lê e grava dados do sistema" "SQL / TCP"
+        meuPix.coreBackend.spiDictIntegration -> spi "Consulta chaves no DICT e solicita operações ao SPI" "JSON / HTTPS"
+        meuPix.coreBackend.eventManagement -> meuPix.broker "Publica eventos de domínio" "AMQP"
+
+        meuPix.broker -> meuPix.notificationWorker.eventConsumption "Entrega eventos de domínio" "AMQP"
+        meuPix.notificationWorker.notificationStorage -> meuPix.database "Armazena notificações e comprovantes" "SQL / TCP"
+        meuPix.notificationWorker.notificationDelivery -> amazonSes "Solicita o envio de e-mails transacionais" "HTTPS / API AWS"
+
     }
 
     views {
