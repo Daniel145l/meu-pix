@@ -1,3 +1,4 @@
+import cors from "cors";
 import express from "express";
 import { TransferenciaController } from "./adapters/in/http/TransferenciaController";
 import { ConsoleEventPublisher } from "./adapters/out/memory/ConsoleEventPublisher";
@@ -5,6 +6,7 @@ import { InMemoryContaRepository } from "./adapters/out/memory/InMemoryContaRepo
 import { RealizarTransferenciaPixUseCase } from "./application/use-cases/RealizarTransferenciaPixUseCase";
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 // Composição das dependências (Arquitetura Hexagonal)
