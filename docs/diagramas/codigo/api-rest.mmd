@@ -7,8 +7,16 @@ classDiagram
         }
 
         class TransferenciaController {
-            -RealizarTransferenciaPixUseCase realizarTransferenciaPixUseCase
             +criar(req: Request, res: Response) Promise~Response~
+        }
+
+        class ContaController {
+            +extrato(req: Request, res: Response) Promise~Response~
+        }
+
+        class ChavePixController {
+            +cadastrar(req: Request, res: Response) Promise~Response~
+            +listar(req: Request, res: Response) Promise~Response~
         }
     }
 
@@ -16,6 +24,36 @@ classDiagram
         +executar(input: RealizarTransferenciaInput)
     }
 
-    Main ..> TransferenciaController : instancia e chama criar
+    class ConsultarExtratoUseCase {
+        +executar(contaId: string)
+    }
+
+    class CadastrarChavePixUseCase {
+        +executar(input: CadastrarChavePixInput)
+    }
+
+    class ListarChavesPixUseCase {
+        +executar(contaId: string)
+    }
+
+    class SpiGateway {
+        <<interface>>
+        +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
+    }
+
+    class SimuladorSpiGateway
+
+    Main ..> TransferenciaController : chama criar
+    Main ..> ContaController : chama extrato
+    Main ..> ChavePixController : chama cadastrar e listar
     TransferenciaController ..> RealizarTransferenciaPixUseCase : chama executar
-    note for Main "POST /pix/transferencias<br/>Middleware express.json()"
+    ContaController ..> ConsultarExtratoUseCase : chama executar
+    ChavePixController ..> CadastrarChavePixUseCase : chama ao cadastrar
+    ChavePixController ..> ListarChavesPixUseCase : chama ao listar
+    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade no DICT
+    SimuladorSpiGateway ..|> SpiGateway : implementa com dados em memória
+    note for Main "Middleware express.json() e rotas"
+    note for TransferenciaController "POST /pix/transferencias"
+    note for ContaController "GET /contas/:contaId/extrato"
+    note for ChavePixController "POST /contas/:contaId/chaves-pix<br/>GET /contas/:contaId/chaves-pix"
+    note for CadastrarChavePixUseCase "Consulta o DICT simulado antes de salvar.<br/>Após salvar, publica ChavePixCadastrada."
