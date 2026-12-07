@@ -141,6 +141,77 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
         meuPix.notificationWorker.notificationStorage -> meuPix.database "Armazena notificações e comprovantes" "SQL / TCP"
         meuPix.notificationWorker.notificationDelivery -> amazonSes "Solicita o envio de e-mails transacionais" "HTTPS / API AWS"
 
+
+        # Classes e interfaces das visões de código, definidas como elementos
+        # personalizados para que o Structurizr desenhe o nível 4 diretamente.
+        codigoMain = element "main.ts" "Módulo" "Middleware express.json() e rotas" "CodigoModulo"
+        codigoTransferenciaController = element "TransferenciaController" "Classe" "+criar(req: Request, res: Response) Promise<Response>\nPOST /pix/transferencias" "CodigoClasse"
+        codigoContaController = element "ContaController" "Classe" "+extrato(req: Request, res: Response) Promise<Response>\nGET /contas/:contaId/extrato" "CodigoClasse"
+        codigoChavePixController = element "ChavePixController" "Classe" "+cadastrar(req: Request, res: Response) Promise<Response>\n+listar(req: Request, res: Response) Promise<Response>\nPOST /contas/:contaId/chaves-pix\nGET /contas/:contaId/chaves-pix" "CodigoClasse,CodigoDescricaoMedia"
+        codigoRealizarTransferenciaPixUseCase = element "RealizarTransferenciaPixUseCase" "Classe" "+executar(input: RealizarTransferenciaInput)\nPIX entre contas do Meu Pix.\nRegistra a transação antes de publicar os eventos." "CodigoClasse,CodigoDescricaoMedia"
+        codigoConsultarExtratoUseCase = element "ConsultarExtratoUseCase" "Classe" "+executar(contaId: string)" "CodigoClasse"
+        codigoCadastrarChavePixUseCase = element "CadastrarChavePixUseCase" "Classe" "+executar(input: CadastrarChavePixInput)\nLimite de cinco chaves por conta.\nRecusa o cadastro se o DICT simulado indicar que a chave pertence a outra instituição." "CodigoClasse,CodigoDescricaoMedia"
+        codigoListarChavesPixUseCase = element "ListarChavesPixUseCase" "Classe" "+executar(contaId: string)" "CodigoClasse"
+        codigoRealizarTransferenciaInput = element "RealizarTransferenciaInput" "Interface" "+string contaOrigemId\n+string chaveDestino\n+number valor" "CodigoInterface"
+        codigoConta = element "Conta" "Classe" "+number saldo\n+debitar(valor: number) void\n+creditar(valor: number) void\n+string id" "CodigoClasse,CodigoDescricaoMedia"
+        codigoContaRepository = element "ContaRepository" "Interface" "+buscarPorId(id: string) Promise<Conta | null>\n+buscarPorChavePix(chave: string) Promise<Conta | null>\n+salvar(conta: Conta) Promise<void>" "CodigoInterface,CodigoDescricaoMedia"
+        codigoTransacaoRepository = element "TransacaoRepository" "Interface" "+registrar(transacao: Transacao) Promise<void>\n+listarPorConta(contaId: string) Promise<Transacao[]>" "CodigoInterface"
+        codigoEventPublisher = element "EventPublisher" "Interface" "+publicarPixTransferido(evento: PixTransferidoEvent) Promise<void>\n+publicarPixRecebido(evento: PixRecebidoEvent) Promise<void>\n+publicarChavePixCadastrada(evento: ChavePixCadastradaEvent) Promise<void>" "CodigoInterface,CodigoDescricaoMedia"
+        codigoTransacao = element "Transacao" "Classe" "+string id\n+string origemId\n+string destinoId\n+string chaveDestino\n+number valor\n+string dataHora" "CodigoClasse,CodigoDescricaoMedia"
+        codigoInMemoryContaRepository = element "InMemoryContaRepository" "Classe" "-Map contas\n-Map chavesPix" "CodigoClasse"
+        codigoInMemoryChavePixRepository = element "InMemoryChavePixRepository" "Classe" "-Map chavesPix\nmain.ts injeta o mesmo Map de chaves\nnos repositórios de contas e de chaves." "CodigoClasse"
+        codigoInMemoryTransacaoRepository = element "InMemoryTransacaoRepository" "Classe" "-Transacao[] transacoes\nO extrato usa as transações de origem e destino." "CodigoClasse"
+        codigoChavePixRepository = element "ChavePixRepository" "Interface" "+buscarPorValor(valor: string) Promise<ChavePix | null>\n+listarPorConta(contaId: string) Promise<ChavePix[]>\n+salvar(chave: ChavePix) Promise<void>" "CodigoInterface,CodigoDescricaoMedia"
+        codigoChavePix = element "ChavePix" "Classe" "+string valor\n+TipoChavePix tipo\n+string contaId\n+criar(tipo: string, valor: string | undefined, contaId: string) ChavePix [estático]\nTipos aceitos: CPF, e-mail, telefone e aleatória." "CodigoClasse,CodigoDescricaoMedia"
+        codigoCadastrarChavePixInput = element "CadastrarChavePixInput" "Interface" "+string contaId\n+string tipo\n+string valor?" "CodigoInterface"
+        codigoSpiGateway = element "SpiGateway" "Interface" "+consultarChave(chave: string) Promise<ChaveEmOutraInstituicao | null>" "CodigoInterface"
+        codigoChaveEmOutraInstituicao = element "ChaveEmOutraInstituicao" "Interface" "+string chave\n+string instituicao" "CodigoInterface"
+        codigoSimuladorSpiGateway = element "SimuladorSpiGateway" "Classe" "-Map chavesDeOutrasInstituicoes\nAdaptador injetado em main.ts.\nConsulta um mapa em memória que simula o DICT." "CodigoClasse"
+        codigoConsoleEventPublisher = element "ConsoleEventPublisher" "Classe" "Adaptador injetado em main.ts.\nRegistra os eventos no console." "CodigoClasse"
+        codigoPixTransferidoEvent = element "PixTransferidoEvent" "Interface" "+string origemId\n+string destinoId\n+string chaveDestino\n+number valor\n+string dataHora" "CodigoInterface,CodigoDescricaoMedia"
+        codigoPixRecebidoEvent = element "PixRecebidoEvent" "Interface" "+string destinoId\n+string origemId\n+number valor\n+string dataHora" "CodigoInterface,CodigoDescricaoMedia"
+        codigoChavePixCadastradaEvent = element "ChavePixCadastradaEvent" "Interface" "+string contaId\n+string chave\n+string tipo\n+string dataHora" "CodigoInterface,CodigoDescricaoMedia"
+        codigoRabbitMqEventPublisher = element "RabbitMqEventPublisher" "Classe proposta" "Adaptador proposto para publicar eventos no RabbitMQ via AMQP." "CodigoProposta"
+
+        # As tags das relações delimitam em qual visão cada seta aparece.
+        codigoMain -> codigoTransferenciaController "chama criar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoMain -> codigoContaController "chama extrato" "" "CodigoDependencia,Codigo_API_REST"
+        codigoMain -> codigoChavePixController "chama cadastrar e listar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoTransferenciaController -> codigoRealizarTransferenciaPixUseCase "chama executar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoContaController -> codigoConsultarExtratoUseCase "chama executar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoChavePixController -> codigoCadastrarChavePixUseCase "chama ao cadastrar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoChavePixController -> codigoListarChavesPixUseCase "chama ao listar" "" "CodigoDependencia,Codigo_API_REST"
+        codigoRealizarTransferenciaPixUseCase -> codigoRealizarTransferenciaInput "recebe" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoRealizarTransferenciaPixUseCase -> codigoConta "debita e credita" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoRealizarTransferenciaPixUseCase -> codigoContaRepository "busca e salva contas locais" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoRealizarTransferenciaPixUseCase -> codigoTransacao "cria" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoRealizarTransferenciaPixUseCase -> codigoTransacaoRepository "registra a transação" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoRealizarTransferenciaPixUseCase -> codigoEventPublisher "publica envio e recebimento" "" "CodigoDependencia,Codigo_Transferencias_PIX"
+        codigoInMemoryContaRepository -> codigoContaRepository "implementa" "" "CodigoImplementacao,Codigo_Persistencia"
+        codigoInMemoryChavePixRepository -> codigoChavePixRepository "implementa" "" "CodigoImplementacao,Codigo_Persistencia"
+        codigoInMemoryTransacaoRepository -> codigoTransacaoRepository "implementa" "" "CodigoImplementacao,Codigo_Persistencia"
+        codigoInMemoryContaRepository -> codigoConta "indexa por ID" "" "CodigoAssociacao,Codigo_Persistencia"
+        codigoInMemoryContaRepository -> codigoChavePix "usa contaId para localizar o destino" "" "CodigoDependencia,Codigo_Persistencia"
+        codigoInMemoryChavePixRepository -> codigoChavePix "indexa por valor" "" "CodigoAssociacao,Codigo_Persistencia"
+        codigoInMemoryTransacaoRepository -> codigoTransacao "registra e lista por conta" "" "CodigoAssociacao,Codigo_Persistencia"
+        codigoCadastrarChavePixUseCase -> codigoCadastrarChavePixInput "recebe" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoContaRepository "verifica a conta" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoListarChavesPixUseCase -> codigoContaRepository "verifica a conta" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoChavePix "cria e valida o formato" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoChavePixRepository "verifica limite e duplicidade local e salva" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoListarChavesPixUseCase -> codigoChavePixRepository "lista por conta" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoSpiGateway "consulta duplicidade externa" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoEventPublisher "publica após salvar" "" "CodigoDependencia,Codigo_Chaves_PIX"
+        codigoCadastrarChavePixUseCase -> codigoSpiGateway "consulta a chave antes de salvar" "" "CodigoDependencia,Codigo_Integracao_DICT"
+        codigoSimuladorSpiGateway -> codigoSpiGateway "implementa" "" "CodigoImplementacao,Codigo_Integracao_DICT"
+        codigoSpiGateway -> codigoChaveEmOutraInstituicao "retorna quando encontra a chave" "" "CodigoDependencia,Codigo_Integracao_DICT"
+        codigoRealizarTransferenciaPixUseCase -> codigoEventPublisher "publica eventos de envio e recebimento" "" "CodigoDependencia,Codigo_Publicacao_Eventos"
+        codigoCadastrarChavePixUseCase -> codigoEventPublisher "publica evento de cadastro" "" "CodigoDependencia,Codigo_Publicacao_Eventos"
+        codigoConsoleEventPublisher -> codigoEventPublisher "implementa no protótipo" "" "CodigoImplementacao,Codigo_Publicacao_Eventos"
+        codigoRabbitMqEventPublisher -> codigoEventPublisher "implementação proposta" "" "CodigoImplementacao,Codigo_Publicacao_Eventos"
+        codigoEventPublisher -> codigoPixTransferidoEvent "recebe" "" "CodigoDependencia,Codigo_Publicacao_Eventos"
+        codigoEventPublisher -> codigoPixRecebidoEvent "recebe" "" "CodigoDependencia,Codigo_Publicacao_Eventos"
+        codigoEventPublisher -> codigoChavePixCadastradaEvent "recebe" "" "CodigoDependencia,Codigo_Publicacao_Eventos"
     }
 
     views {
@@ -170,43 +241,102 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
             autoLayout lr
         }
 
-        image meuPix.coreBackend.restApi "Codigo_API_REST" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/api-rest.svg"
-            title "Nível 4 — API REST"
+        custom "Codigo_API_REST" "Nível 4 — API REST" {
             description "Rotas Express e ligação dos controllers aos casos de uso do protótipo."
+            include codigoMain codigoTransferenciaController codigoContaController
+            include codigoChavePixController codigoRealizarTransferenciaPixUseCase codigoConsultarExtratoUseCase
+            include codigoCadastrarChavePixUseCase codigoListarChavesPixUseCase
+            exclude "relationship.tag!=Codigo_API_REST"
+            autoLayout tb 175 105
         }
 
-        image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/transferencias-pix.svg"
-            title "Nível 4 — Gerenciamento de Transferências PIX"
+        custom "Codigo_Transferencias_PIX" "Nível 4 — Gerenciamento de Transferências PIX" {
             description "Transferência local, regras de saldo, registro e dependências do caso de uso."
+            include codigoRealizarTransferenciaPixUseCase codigoRealizarTransferenciaInput codigoConta
+            include codigoContaRepository codigoTransacaoRepository codigoEventPublisher
+            include codigoTransacao
+            exclude "relationship.tag!=Codigo_Transferencias_PIX"
+            autoLayout tb 175 105
         }
 
-        image meuPix.coreBackend.persistence "Codigo_Persistencia" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/persistencia.svg"
-            title "Nível 4 — Persistência"
+        custom "Codigo_Persistencia" "Nível 4 — Persistência" {
             description "Contratos e implementações em memória para contas, chaves e transações."
+            include codigoInMemoryContaRepository codigoInMemoryChavePixRepository codigoInMemoryTransacaoRepository
+            include codigoContaRepository codigoChavePixRepository codigoTransacaoRepository
+            include codigoConta codigoChavePix codigoTransacao
+            exclude "relationship.tag!=Codigo_Persistencia"
+            autoLayout tb 175 105
         }
 
-        image meuPix.coreBackend.pixKeyManagement "Codigo_Chaves_PIX" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/chaves-pix.svg"
-            title "Nível 4 — Gerenciamento de Chaves PIX"
+        custom "Codigo_Chaves_PIX" "Nível 4 — Gerenciamento de Chaves PIX" {
             description "Casos de uso de cadastro e listagem, entidade ChavePix e portas usadas pelo protótipo."
+            include codigoCadastrarChavePixUseCase codigoCadastrarChavePixInput codigoListarChavesPixUseCase
+            include codigoChavePix codigoContaRepository codigoChavePixRepository
+            include codigoSpiGateway codigoEventPublisher
+            exclude "relationship.tag!=Codigo_Chaves_PIX"
+            autoLayout tb 175 105
         }
 
-        image meuPix.coreBackend.spiDictIntegration "Codigo_Integracao_DICT" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/integracao-dict.svg"
-            title "Nível 4 — Integração com o DICT simulado"
+        custom "Codigo_Integracao_DICT" "Nível 4 — Integração com o DICT simulado" {
             description "Porta SpiGateway e adaptador em memória consultado durante o cadastro de chaves."
+            include codigoSpiGateway codigoChaveEmOutraInstituicao codigoSimuladorSpiGateway
+            include codigoCadastrarChavePixUseCase
+            exclude "relationship.tag!=Codigo_Integracao_DICT"
+            autoLayout tb 175 105
         }
 
-        image meuPix.coreBackend.eventManagement "Codigo_Publicacao_Eventos" {
-            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/publicacao-eventos.svg"
-            title "Nível 4 — Publicação de Eventos"
+        custom "Codigo_Publicacao_Eventos" "Nível 4 — Publicação de Eventos" {
             description "Contrato de publicação, eventos do protótipo, adaptador de console e proposta de integração com RabbitMQ."
+            include codigoEventPublisher codigoConsoleEventPublisher codigoPixTransferidoEvent
+            include codigoPixRecebidoEvent codigoChavePixCadastradaEvent codigoRabbitMqEventPublisher
+            include codigoRealizarTransferenciaPixUseCase codigoCadastrarChavePixUseCase
+            exclude "relationship.tag!=Codigo_Publicacao_Eventos"
+            autoLayout tb 175 105
         }
 
         styles {
+            element "CodigoClasse" {
+                background #e1edfb
+                color #172c49
+                width 520
+                height 185
+                fontSize 22
+            }
+            element "CodigoModulo" {
+                background #e7ebf2
+                color #172c49
+                width 520
+                height 185
+                fontSize 22
+            }
+            element "CodigoInterface" {
+                background #e1f3f0
+                color #143b39
+                width 520
+                height 185
+                fontSize 22
+            }
+            element "CodigoProposta" {
+                background #fff0d5
+                color #59310b
+                width 520
+                height 185
+                fontSize 22
+                border dashed
+            }
+            element "CodigoDescricaoMedia" {
+                height 235
+            }
+            element "CodigoDescricaoLonga" {
+                height 315
+            }
+            relationship "CodigoDependencia" {
+                style dashed
+            }
+            relationship "CodigoImplementacao" {
+                style dashed
+                color #537e78
+            }
             element "Element" {
                 color #ffffff
             }

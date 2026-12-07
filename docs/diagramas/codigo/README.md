@@ -1,6 +1,6 @@
 # Nível 4 — Código do Core Backend
 
-As seis visões de nível 4 ampliam componentes do Core Backend em [`workspace.dsl`](../../../workspace.dsl). Os arquivos `.mmd` são a fonte editável dos diagramas de classes. O Structurizr usa os [SVGs já renderizados](svg/), servidos como arquivos estáticos pelo GitHub. Ao editar um `.mmd`, regenere o SVG com o mesmo nome e publique os dois arquivos no mesmo commit.
+As seis visões de nível 4 ampliam componentes do Core Backend em [`workspace.dsl`](../../../workspace.dsl). Cada visão `custom` apresenta classes, interfaces e relações desenhadas diretamente pelo Structurizr. Os arquivos `.mmd` e os [SVGs exportados](svg/) complementam a documentação com diagramas de classes UML.
 
 As visões de nível 1 a 3 descrevem a arquitetura-alvo. As visões de código documentam o protótipo versionado e identificam o adaptador RabbitMQ como proposta.
 
@@ -8,7 +8,7 @@ As visões de nível 1 a 3 descrevem a arquitetura-alvo. As visões de código d
 
 | Componente de nível 3 | Visão de nível 4 | Elementos e arquivos correspondentes | Situação de implementação |
 |---|---|---|---|
-| `meuPix.coreBackend.restApi` | [`Codigo_API_REST`](api-rest.mmd) | Rota Express e middleware JSON em [`main.ts`](../../../backend/src/main.ts), [`TransferenciaController`](../../../backend/src/adapters/in/http/TransferenciaController.ts) e chamada externa a [`RealizarTransferenciaPixUseCase`](../../../backend/src/application/use-cases/RealizarTransferenciaPixUseCase.ts). | Uma rota HTTP de transferência. A entrada decodifica JSON, extrai campos e converte `valor`. A validação de esquema e as rotas de conta, chaves e notificações ainda estão ausentes. |
+| `meuPix.coreBackend.restApi` | [`Codigo_API_REST`](api-rest.mmd) | Rotas Express e middleware JSON em [`main.ts`](../../../backend/src/main.ts), controllers e casos de uso. | Quatro rotas para transferência, extrato, cadastro e listagem de chaves. |
 | `meuPix.coreBackend.pixTransferManagement` | [`Codigo_Transferencias_PIX`](transferencias-pix.mmd) | [`RealizarTransferenciaPixUseCase` e `RealizarTransferenciaInput`](../../../backend/src/application/use-cases/RealizarTransferenciaPixUseCase.ts), entidade [`Conta`](../../../backend/src/domain/entities/Contas.ts) e portas [`ContaRepository`](../../../backend/src/application/ports/out/ContaRepository.ts) e [`EventPublisher`](../../../backend/src/application/ports/out/EventPublisher.ts), que declara `PixTransferidoEvent`. | Transferência local parcial. A aplicação coordena as chamadas pelas portas. Liquidação externa e acompanhamento ainda estão ausentes. |
 | `meuPix.coreBackend.persistence` | [`Codigo_Persistencia`](persistencia.mmd) | [`InMemoryContaRepository`](../../../backend/src/adapters/out/memory/InMemoryContaRepository.ts) implementa a porta da aplicação [`ContaRepository`](../../../backend/src/application/ports/out/ContaRepository.ts) e armazena objetos [`Conta`](../../../backend/src/domain/entities/Contas.ts). | Contas, saldos e resolução de chave em memória. PostgreSQL, registro durável das transferências e transação de débito e crédito ainda estão ausentes. |
 | `meuPix.coreBackend.pixKeyManagement` | [`Codigo_Chaves_PIX`](chaves-pix.mmd) | Casos de uso de cadastro e listagem, entidade `ChavePix` e portas de saída. | Cadastro e listagem por conta. |
@@ -92,7 +92,7 @@ docker run --rm \
   validate -workspace /workspace/workspace.dsl
 ```
 
-Carregue o `workspace.dsl` no [Structurizr Playground](https://playground.structurizr.com/) ou abra o Structurizr Local conforme o [README principal](../../../README.md). Escolha a visão de código na lista ou abra `Componentes_Core_Backend` e dê duplo clique no componente correspondente. A validação e a visualização acessam os SVGs publicados na branch `docs/ampliar-diagramas-c4-nivel-4` por meio do GitHub Raw.
+Carregue o `workspace.dsl` no [Structurizr Playground](https://playground.structurizr.com/) ou abra o Structurizr Local conforme o [README principal](../../../README.md). Escolha a visão de código na lista de diagramas. Os elementos e relações de cada visão estão definidos no DSL, e o próprio Structurizr os desenha.
 
 ## Divergências para a entrega
 

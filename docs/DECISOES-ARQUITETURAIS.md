@@ -68,7 +68,7 @@ Combinar Hexagonal + Event-Driven, como no exemplo "Event-Driven + Hexagonal" vi
 A especificação exige documentação segundo o modelo C4 com Structurizr, com diagramas de todas as visões no GitHub.
 
 **Decisão.**
-- Manter um único modelo em [`workspace.dsl`](../workspace.dsl) (*diagrams as code*). As visões de Contexto, Containers e Componentes são geradas a partir dele. As visões de código usam Mermaid inline no DSL, com cada visão associada a um componente existente.
+- Manter o modelo C4 em [`workspace.dsl`](../workspace.dsl) (*diagrams as code*). O Structurizr desenha diretamente as visões de Contexto, Containers e Componentes e as visões personalizadas de nível 4. Os diagramas Mermaid de classes complementam as visões de código.
 - Usar `!identifiers hierarchical` para referenciar containers como `meuPix.coreBackend`, o que evita conflito de nomes quando entrarem os componentes.
 - Indicar a **tecnologia e o mecanismo** (REST/HTTPS, SQL, AMQP, síncrono/assíncrono) em cada relacionamento, como pede a especificação ("definição clara dos mecanismos de comunicação").
 - Descrever as visões em [`docs/diagramas/README.md`](diagramas/README.md) para leitura direta no GitHub.
