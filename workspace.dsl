@@ -144,11 +144,6 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
     }
 
     views {
-        properties {
-            "mermaid.url" "https://mermaid.ink"
-            "mermaid.format" "svg"
-        }
-
         systemContext meuPix "Contexto" "Nível 1 (C4) — o Meu Pix, seus usuários e os sistemas externos com os quais se comunica." {
             include *
             autoLayout lr
@@ -176,325 +171,37 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
         }
 
         image meuPix.coreBackend.restApi "Codigo_API_REST" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace API_REST {
-                        class Main["main.ts"] {
-                            <<module>>
-                        }
-
-                        class TransferenciaController {
-                            +criar(req: Request, res: Response) Promise~Response~
-                        }
-
-                        class ContaController {
-                            +extrato(req: Request, res: Response) Promise~Response~
-                        }
-
-                        class ChavePixController {
-                            +cadastrar(req: Request, res: Response) Promise~Response~
-                            +listar(req: Request, res: Response) Promise~Response~
-                        }
-                    }
-
-                    class RealizarTransferenciaPixUseCase
-                    class ConsultarExtratoUseCase {
-                        +executar(contaId: string)
-                    }
-                    class CadastrarChavePixUseCase
-                    class ListarChavesPixUseCase
-
-                    Main ..> TransferenciaController : chama criar
-                    Main ..> ContaController : chama extrato
-                    Main ..> ChavePixController : chama cadastrar e listar
-                    TransferenciaController ..> RealizarTransferenciaPixUseCase : chama executar
-                    ContaController ..> ConsultarExtratoUseCase : chama executar
-                    ChavePixController ..> CadastrarChavePixUseCase : chama ao cadastrar
-                    ChavePixController ..> ListarChavesPixUseCase : chama ao listar
-                    note for Main "Middleware express.json() e rotas"
-                    note for TransferenciaController "POST /pix/transferencias"
-                    note for ContaController "GET /contas/:contaId/extrato"
-                    note for ChavePixController "POST /contas/:contaId/chaves-pix<br/>GET /contas/:contaId/chaves-pix"
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/api-rest.svg"
             title "Nível 4 — API REST"
             description "Rotas Express e ligação dos controllers aos casos de uso do protótipo."
         }
 
         image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace Gerenciamento_de_Transferencias_PIX {
-                        class RealizarTransferenciaPixUseCase {
-                            +executar(input: RealizarTransferenciaInput)
-                        }
-
-                        class RealizarTransferenciaInput {
-                            <<interface>>
-                            +string contaOrigemId
-                            +string chaveDestino
-                            +number valor
-                        }
-                    }
-
-                    class Conta {
-                        +number saldo
-                        +debitar(valor: number) void
-                        +creditar(valor: number) void
-                    }
-
-                    class ContaRepository {
-                        <<interface>>
-                    }
-
-                    class TransacaoRepository {
-                        <<interface>>
-                    }
-
-                    class EventPublisher {
-                        <<interface>>
-                    }
-
-                    class Transacao
-
-                    RealizarTransferenciaPixUseCase ..> RealizarTransferenciaInput : recebe
-                    RealizarTransferenciaPixUseCase ..> Conta : debita e credita
-                    RealizarTransferenciaPixUseCase ..> ContaRepository : busca e salva contas locais
-                    RealizarTransferenciaPixUseCase ..> Transacao : cria
-                    RealizarTransferenciaPixUseCase ..> TransacaoRepository : registra a transação
-                    RealizarTransferenciaPixUseCase ..> EventPublisher : publica envio e recebimento
-                    note for RealizarTransferenciaPixUseCase "PIX entre contas do Meu Pix.<br/>Registra a transação antes de publicar os eventos."
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/transferencias-pix.svg"
             title "Nível 4 — Gerenciamento de Transferências PIX"
             description "Transferência local, regras de saldo, registro e dependências do caso de uso."
         }
 
         image meuPix.coreBackend.persistence "Codigo_Persistencia" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace Persistencia {
-                        class InMemoryContaRepository {
-                            -Map contas
-                            -Map chavesPix
-                        }
-
-                        class InMemoryChavePixRepository {
-                            -Map chavesPix
-                        }
-
-                        class InMemoryTransacaoRepository {
-                            -Transacao[] transacoes
-                        }
-                    }
-
-                    class ContaRepository {
-                        <<interface>>
-                        +buscarPorId(id: string) Promise~Conta | null~
-                        +buscarPorChavePix(chave: string) Promise~Conta | null~
-                        +salvar(conta: Conta) Promise~void~
-                    }
-
-                    class ChavePixRepository {
-                        <<interface>>
-                        +buscarPorValor(valor: string) Promise~ChavePix | null~
-                        +listarPorConta(contaId: string) Promise~ChavePix[]~
-                        +salvar(chave: ChavePix) Promise~void~
-                    }
-
-                    class TransacaoRepository {
-                        <<interface>>
-                        +registrar(transacao: Transacao) Promise~void~
-                        +listarPorConta(contaId: string) Promise~Transacao[]~
-                    }
-
-                    class Conta {
-                        +string id
-                    }
-
-                    class ChavePix
-
-                    class Transacao {
-                        +string id
-                        +string origemId
-                        +string destinoId
-                        +string chaveDestino
-                        +number valor
-                        +string dataHora
-                    }
-
-                    InMemoryContaRepository ..|> ContaRepository : implementa
-                    InMemoryChavePixRepository ..|> ChavePixRepository : implementa
-                    InMemoryTransacaoRepository ..|> TransacaoRepository : implementa
-                    InMemoryContaRepository --> Conta : indexa por ID
-                    InMemoryContaRepository ..> ChavePix : usa contaId para localizar o destino
-                    InMemoryChavePixRepository --> ChavePix : indexa por valor
-                    InMemoryTransacaoRepository --> Transacao : registra e lista por conta
-                    note for InMemoryChavePixRepository "main.ts injeta o mesmo Map de chaves<br/>nos repositórios de contas e de chaves."
-                    note for InMemoryTransacaoRepository "O extrato usa as transações de origem e destino."
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/persistencia.svg"
             title "Nível 4 — Persistência"
             description "Contratos e implementações em memória para contas, chaves e transações."
         }
 
         image meuPix.coreBackend.pixKeyManagement "Codigo_Chaves_PIX" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace Gerenciamento_de_Chaves_PIX {
-                        class CadastrarChavePixUseCase {
-                            +executar(input: CadastrarChavePixInput)
-                        }
-
-                        class CadastrarChavePixInput {
-                            <<interface>>
-                            +string contaId
-                            +string tipo
-                            +string valor?
-                        }
-
-                        class ListarChavesPixUseCase {
-                            +executar(contaId: string)
-                        }
-
-                        class ChavePix {
-                            +string valor
-                            +TipoChavePix tipo
-                            +string contaId
-                            +criar(tipo: string, valor: string | undefined, contaId: string) ChavePix$
-                        }
-                    }
-
-                    class ContaRepository {
-                        <<interface>>
-                    }
-
-                    class ChavePixRepository {
-                        <<interface>>
-                    }
-
-                    class SpiGateway {
-                        <<interface>>
-                    }
-
-                    class EventPublisher {
-                        <<interface>>
-                    }
-
-                    CadastrarChavePixUseCase ..> CadastrarChavePixInput : recebe
-                    CadastrarChavePixUseCase ..> ContaRepository : verifica a conta
-                    ListarChavesPixUseCase ..> ContaRepository : verifica a conta
-                    CadastrarChavePixUseCase ..> ChavePix : cria e valida o formato
-                    CadastrarChavePixUseCase ..> ChavePixRepository : verifica limite e duplicidade local e salva
-                    ListarChavesPixUseCase ..> ChavePixRepository : lista por conta
-                    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade externa
-                    CadastrarChavePixUseCase ..> EventPublisher : publica após salvar
-                    note for CadastrarChavePixUseCase "Limite de cinco chaves por conta."
-                    note for ChavePix "Tipos aceitos: CPF, e-mail, telefone e aleatória."
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/chaves-pix.svg"
             title "Nível 4 — Gerenciamento de Chaves PIX"
             description "Casos de uso de cadastro e listagem, entidade ChavePix e portas usadas pelo protótipo."
         }
 
         image meuPix.coreBackend.spiDictIntegration "Codigo_Integracao_DICT" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace Integracao_SPI_DICT {
-                        class SpiGateway {
-                            <<interface>>
-                            +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
-                        }
-
-                        class ChaveEmOutraInstituicao {
-                            <<interface>>
-                            +string chave
-                            +string instituicao
-                        }
-
-                        class SimuladorSpiGateway {
-                            -Map chavesDeOutrasInstituicoes
-                        }
-                    }
-
-                    class CadastrarChavePixUseCase
-
-                    CadastrarChavePixUseCase ..> SpiGateway : consulta a chave antes de salvar
-                    SimuladorSpiGateway ..|> SpiGateway : implementa
-                    SpiGateway ..> ChaveEmOutraInstituicao : retorna quando encontra a chave
-                    note for SimuladorSpiGateway "Adaptador injetado em main.ts.<br/>Consulta um mapa em memória que simula o DICT."
-                    note for CadastrarChavePixUseCase "Recusa o cadastro se o DICT simulado indicar que a chave pertence a outra instituição."
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/integracao-dict.svg"
             title "Nível 4 — Integração com o DICT simulado"
             description "Porta SpiGateway e adaptador em memória consultado durante o cadastro de chaves."
         }
 
         image meuPix.coreBackend.eventManagement "Codigo_Publicacao_Eventos" {
-            mermaid """
-                classDiagram
-                    direction TB
-
-                    namespace Gerenciamento_de_Eventos {
-                        class EventPublisher {
-                            <<interface>>
-                            +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
-                            +publicarPixRecebido(evento: PixRecebidoEvent) Promise~void~
-                            +publicarChavePixCadastrada(evento: ChavePixCadastradaEvent) Promise~void~
-                        }
-
-                        class ConsoleEventPublisher
-
-                        class PixTransferidoEvent {
-                            <<interface>>
-                            +string origemId
-                            +string destinoId
-                            +string chaveDestino
-                            +number valor
-                            +string dataHora
-                        }
-
-                        class PixRecebidoEvent {
-                            <<interface>>
-                            +string destinoId
-                            +string origemId
-                            +number valor
-                            +string dataHora
-                        }
-
-                        class ChavePixCadastradaEvent {
-                            <<interface>>
-                            +string contaId
-                            +string chave
-                            +string tipo
-                            +string dataHora
-                        }
-                    }
-
-                    namespace Arquitetura_Proposta {
-                        class RabbitMqEventPublisher {
-                            <<proposto>>
-                        }
-                    }
-
-                    class RealizarTransferenciaPixUseCase
-                    class CadastrarChavePixUseCase
-
-                    RealizarTransferenciaPixUseCase ..> EventPublisher : publica eventos de envio e recebimento
-                    CadastrarChavePixUseCase ..> EventPublisher : publica evento de cadastro
-                    ConsoleEventPublisher ..|> EventPublisher : implementa no protótipo
-                    RabbitMqEventPublisher ..|> EventPublisher : implementação proposta
-                    EventPublisher ..> PixTransferidoEvent : recebe
-                    EventPublisher ..> PixRecebidoEvent : recebe
-                    EventPublisher ..> ChavePixCadastradaEvent : recebe
-                    note for ConsoleEventPublisher "Adaptador injetado em main.ts.<br/>Registra os eventos no console."
-                    note for RabbitMqEventPublisher "Adaptador proposto para publicar eventos no RabbitMQ via AMQP."
-            """
+            image "https://raw.githubusercontent.com/Daniel145l/meu-pix/refs/heads/docs/ampliar-diagramas-c4-nivel-4/docs/diagramas/codigo/svg/publicacao-eventos.svg"
             title "Nível 4 — Publicação de Eventos"
             description "Contrato de publicação, eventos do protótipo, adaptador de console e proposta de integração com RabbitMQ."
         }

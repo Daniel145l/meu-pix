@@ -1,8 +1,8 @@
 # Nível 4 — Código do Core Backend
 
-As três visões ampliam componentes distintos do Core Backend em [`workspace.dsl`](../../../workspace.dsl). Cada visão `image` associa um bloco Mermaid inline ao componente correspondente. Os arquivos `.mmd` da tabela são cópias dos blocos do DSL para uso em editores Mermaid. As visões usam diagramas de classes UML. O quadro delimita o componente ampliado. Os compartimentos apresentam os atributos e métodos relevantes, e as setas distinguem dependências, associações e implementação de interfaces. Os tipos externos ao componente aparecem fora do quadro. [Documentação do Structurizr sobre diagramas de código](https://docs.structurizr.com/example/code-diagram)
+As seis visões de nível 4 ampliam componentes do Core Backend em [`workspace.dsl`](../../../workspace.dsl). Os arquivos `.mmd` são a fonte editável dos diagramas de classes. O Structurizr usa os [SVGs já renderizados](svg/), servidos como arquivos estáticos pelo GitHub. Ao editar um `.mmd`, regenere o SVG com o mesmo nome e publique os dois arquivos no mesmo commit.
 
-As visões de nível 1 a 3 descrevem a arquitetura-alvo. As visões abaixo descrevem o protótipo versionado. A comparação com `meu_pix_workspace_revisado.dsl` confirmou os três identificadores, os módulos funcionais do Core e do Serviço de Notificações e as integrações com SPI/DICT, RabbitMQ e Amazon SES. O workspace local já incorporava a decomposição da Web feita na entrega anterior. Para incluir o nível 4, bastou acrescentar as visões de imagem.
+As visões de nível 1 a 3 descrevem a arquitetura-alvo. As visões de código documentam o protótipo versionado e identificam o adaptador RabbitMQ como proposta.
 
 ## Componentes e elementos de código
 
@@ -11,6 +11,9 @@ As visões de nível 1 a 3 descrevem a arquitetura-alvo. As visões abaixo descr
 | `meuPix.coreBackend.restApi` | [`Codigo_API_REST`](api-rest.mmd) | Rota Express e middleware JSON em [`main.ts`](../../../backend/src/main.ts), [`TransferenciaController`](../../../backend/src/adapters/in/http/TransferenciaController.ts) e chamada externa a [`RealizarTransferenciaPixUseCase`](../../../backend/src/application/use-cases/RealizarTransferenciaPixUseCase.ts). | Uma rota HTTP de transferência. A entrada decodifica JSON, extrai campos e converte `valor`. A validação de esquema e as rotas de conta, chaves e notificações ainda estão ausentes. |
 | `meuPix.coreBackend.pixTransferManagement` | [`Codigo_Transferencias_PIX`](transferencias-pix.mmd) | [`RealizarTransferenciaPixUseCase` e `RealizarTransferenciaInput`](../../../backend/src/application/use-cases/RealizarTransferenciaPixUseCase.ts), entidade [`Conta`](../../../backend/src/domain/entities/Contas.ts) e portas [`ContaRepository`](../../../backend/src/application/ports/out/ContaRepository.ts) e [`EventPublisher`](../../../backend/src/application/ports/out/EventPublisher.ts), que declara `PixTransferidoEvent`. | Transferência local parcial. A aplicação coordena as chamadas pelas portas. Liquidação externa e acompanhamento ainda estão ausentes. |
 | `meuPix.coreBackend.persistence` | [`Codigo_Persistencia`](persistencia.mmd) | [`InMemoryContaRepository`](../../../backend/src/adapters/out/memory/InMemoryContaRepository.ts) implementa a porta da aplicação [`ContaRepository`](../../../backend/src/application/ports/out/ContaRepository.ts) e armazena objetos [`Conta`](../../../backend/src/domain/entities/Contas.ts). | Contas, saldos e resolução de chave em memória. PostgreSQL, registro durável das transferências e transação de débito e crédito ainda estão ausentes. |
+| `meuPix.coreBackend.pixKeyManagement` | [`Codigo_Chaves_PIX`](chaves-pix.mmd) | Casos de uso de cadastro e listagem, entidade `ChavePix` e portas de saída. | Cadastro e listagem por conta. |
+| `meuPix.coreBackend.spiDictIntegration` | [`Codigo_Integracao_DICT`](integracao-dict.mmd) | `SpiGateway` e `SimuladorSpiGateway`. | Consulta simulada no cadastro de chaves. |
+| `meuPix.coreBackend.eventManagement` | [`Codigo_Publicacao_Eventos`](publicacao-eventos.mmd) | `EventPublisher`, tipos de eventos e `ConsoleEventPublisher`. | Console no protótipo. Adaptador RabbitMQ proposto. |
 
 ### API REST
 
@@ -84,12 +87,12 @@ curl -sS -i http://localhost:3000/pix/transferencias \
 Na raiz do repositório:
 
 ```bash
-docker run --rm --network none \
+docker run --rm \
   -v "$PWD:/workspace:ro" structurizr/structurizr \
   validate -workspace /workspace/workspace.dsl
 ```
 
-Abra o workspace no Structurizr Local conforme o [README principal](../../../README.md). Navegue para `Componentes_Core_Backend` e dê duplo clique na API REST, no Módulo de Gerenciamento de Transferências PIX ou no Módulo de Persistência. Cada componente abre sua própria visão de código. O Structurizr Local carrega a renderização do Mermaid pelo serviço configurado em `mermaid.url` no DSL. A configuração atual usa `https://mermaid.ink`, então a visualização requer acesso a esse serviço.
+Carregue o `workspace.dsl` no [Structurizr Playground](https://playground.structurizr.com/) ou abra o Structurizr Local conforme o [README principal](../../../README.md). Escolha a visão de código na lista ou abra `Componentes_Core_Backend` e dê duplo clique no componente correspondente. A validação e a visualização acessam os SVGs publicados na branch `docs/ampliar-diagramas-c4-nivel-4` por meio do GitHub Raw.
 
 ## Divergências para a entrega
 
@@ -100,4 +103,4 @@ Abra o workspace no Structurizr Local conforme o [README principal](../../../REA
 | Persistência e liquidação | PostgreSQL para os registros e SPI/DICT simulado para chaves externas e liquidação. | Mapas em memória para contas e chaves locais. Faltam registro durável, extrato e integração SPI/DICT. |
 | Mensageria e notificações | RabbitMQ, Worker e Amazon SES. | `PixTransferido` é registrado em console pelo adaptador chamado no próprio fluxo HTTP. Faltam o publicador RabbitMQ, o consumo, o registro de comprovantes e a entrega. |
 | Aplicação Web | SPA Vue.js/TypeScript. | A árvore versionada contém somente o backend. |
-| Imagens de nível 1 a 3 | Os diagramas atuais vêm do DSL. | Os PNGs e as legendas de `docs/diagramas/images/` ainda são exportações anteriores. As três visões de nível 4 estão definidas em Mermaid no DSL. |
+| Imagens de nível 1 a 3 | Os diagramas atuais vêm do DSL. | Os PNGs e as legendas de `docs/diagramas/images/` ainda são exportações anteriores. |
