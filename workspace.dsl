@@ -199,28 +199,12 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                         }
                     }
 
-                    class RealizarTransferenciaPixUseCase {
-                        +executar(input: RealizarTransferenciaInput)
-                    }
-
+                    class RealizarTransferenciaPixUseCase
                     class ConsultarExtratoUseCase {
                         +executar(contaId: string)
                     }
-
-                    class CadastrarChavePixUseCase {
-                        +executar(input: CadastrarChavePixInput)
-                    }
-
-                    class ListarChavesPixUseCase {
-                        +executar(contaId: string)
-                    }
-
-                    class SpiGateway {
-                        <<interface>>
-                        +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
-                    }
-
-                    class SimuladorSpiGateway
+                    class CadastrarChavePixUseCase
+                    class ListarChavesPixUseCase
 
                     Main ..> TransferenciaController : chama criar
                     Main ..> ContaController : chama extrato
@@ -229,16 +213,13 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                     ContaController ..> ConsultarExtratoUseCase : chama executar
                     ChavePixController ..> CadastrarChavePixUseCase : chama ao cadastrar
                     ChavePixController ..> ListarChavesPixUseCase : chama ao listar
-                    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade no DICT
-                    SimuladorSpiGateway ..|> SpiGateway : implementa com dados em memória
                     note for Main "Middleware express.json() e rotas"
                     note for TransferenciaController "POST /pix/transferencias"
                     note for ContaController "GET /contas/:contaId/extrato"
                     note for ChavePixController "POST /contas/:contaId/chaves-pix<br/>GET /contas/:contaId/chaves-pix"
-                    note for CadastrarChavePixUseCase "Consulta o DICT simulado antes de salvar.<br/>Após salvar, publica ChavePixCadastrada."
             """
             title "Nível 4 — API REST"
-            description "Rota Express e controlador de transferência no protótipo."
+            description "Rotas Express e ligação dos controllers aos casos de uso do protótipo."
         }
 
         image meuPix.coreBackend.pixTransferManagement "Codigo_Transferencias_PIX" {
@@ -248,9 +229,6 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
                     namespace Gerenciamento_de_Transferencias_PIX {
                         class RealizarTransferenciaPixUseCase {
-                            -ContaRepository contaRepository
-                            -EventPublisher eventPublisher
-                            -TransacaoRepository transacaoRepository
                             +executar(input: RealizarTransferenciaInput)
                         }
 
@@ -263,8 +241,6 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                     }
 
                     class Conta {
-                        +string id
-                        -number _saldo
                         +number saldo
                         +debitar(valor: number) void
                         +creditar(valor: number) void
@@ -272,32 +248,17 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
                     class ContaRepository {
                         <<interface>>
-                        +buscarPorId(id: string) Promise~Conta | null~
-                        +buscarPorChavePix(chave: string) Promise~Conta | null~
-                        +salvar(conta: Conta) Promise~void~
-                    }
-
-                    class Transacao {
-                        +string id
-                        +string origemId
-                        +string destinoId
-                        +string chaveDestino
-                        +number valor
-                        +string dataHora
                     }
 
                     class TransacaoRepository {
                         <<interface>>
-                        +registrar(transacao: Transacao) Promise~void~
                     }
 
                     class EventPublisher {
                         <<interface>>
-                        +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
-                        +publicarPixRecebido(evento: PixRecebidoEvent) Promise~void~
                     }
 
-                    class ConsoleEventPublisher
+                    class Transacao
 
                     RealizarTransferenciaPixUseCase ..> RealizarTransferenciaInput : recebe
                     RealizarTransferenciaPixUseCase ..> Conta : debita e credita
@@ -305,11 +266,10 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                     RealizarTransferenciaPixUseCase ..> Transacao : cria
                     RealizarTransferenciaPixUseCase ..> TransacaoRepository : registra a transação
                     RealizarTransferenciaPixUseCase ..> EventPublisher : publica envio e recebimento
-                    ConsoleEventPublisher ..|> EventPublisher : implementa com log no console
                     note for RealizarTransferenciaPixUseCase "PIX entre contas do Meu Pix.<br/>Registra a transação antes de publicar os eventos."
             """
             title "Nível 4 — Gerenciamento de Transferências PIX"
-            description "Caso de uso de transferência local, entidade de domínio e portas de saída."
+            description "Transferência local, regras de saldo, registro e dependências do caso de uso."
         }
 
         image meuPix.coreBackend.persistence "Codigo_Persistencia" {
@@ -321,22 +281,14 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                         class InMemoryContaRepository {
                             -Map contas
                             -Map chavesPix
-                            +buscarPorId(id: string) Promise~Conta | null~
-                            +buscarPorChavePix(chave: string) Promise~Conta | null~
-                            +salvar(conta: Conta) Promise~void~
                         }
 
                         class InMemoryChavePixRepository {
                             -Map chavesPix
-                            +buscarPorValor(valor: string) Promise~ChavePix | null~
-                            +listarPorConta(contaId: string) Promise~ChavePix[]~
-                            +salvar(chave: ChavePix) Promise~void~
                         }
 
                         class InMemoryTransacaoRepository {
                             -Transacao[] transacoes
-                            +registrar(transacao: Transacao) Promise~void~
-                            +listarPorConta(contaId: string) Promise~Transacao[]~
                         }
                     }
 
@@ -362,19 +314,17 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
 
                     class Conta {
                         +string id
-                        +number saldo
                     }
 
-                    class ChavePix {
-                        +string valor
-                        +TipoChavePix tipo
-                        +string contaId
-                    }
+                    class ChavePix
 
                     class Transacao {
                         +string id
                         +string origemId
                         +string destinoId
+                        +string chaveDestino
+                        +number valor
+                        +string dataHora
                     }
 
                     InMemoryContaRepository ..|> ContaRepository : implementa
@@ -388,7 +338,165 @@ workspace "Meu Pix - Sistema Bancário e PIX" "Documentação arquitetural (Mode
                     note for InMemoryTransacaoRepository "O extrato usa as transações de origem e destino."
             """
             title "Nível 4 — Persistência"
-            description "Adaptador em memória e sua relação com o contrato da aplicação e a entidade Conta."
+            description "Contratos e implementações em memória para contas, chaves e transações."
+        }
+
+        image meuPix.coreBackend.pixKeyManagement "Codigo_Chaves_PIX" {
+            mermaid """
+                classDiagram
+                    direction TB
+
+                    namespace Gerenciamento_de_Chaves_PIX {
+                        class CadastrarChavePixUseCase {
+                            +executar(input: CadastrarChavePixInput)
+                        }
+
+                        class CadastrarChavePixInput {
+                            <<interface>>
+                            +string contaId
+                            +string tipo
+                            +string valor?
+                        }
+
+                        class ListarChavesPixUseCase {
+                            +executar(contaId: string)
+                        }
+
+                        class ChavePix {
+                            +string valor
+                            +TipoChavePix tipo
+                            +string contaId
+                            +criar(tipo: string, valor: string | undefined, contaId: string) ChavePix$
+                        }
+                    }
+
+                    class ContaRepository {
+                        <<interface>>
+                    }
+
+                    class ChavePixRepository {
+                        <<interface>>
+                    }
+
+                    class SpiGateway {
+                        <<interface>>
+                    }
+
+                    class EventPublisher {
+                        <<interface>>
+                    }
+
+                    CadastrarChavePixUseCase ..> CadastrarChavePixInput : recebe
+                    CadastrarChavePixUseCase ..> ContaRepository : verifica a conta
+                    ListarChavesPixUseCase ..> ContaRepository : verifica a conta
+                    CadastrarChavePixUseCase ..> ChavePix : cria e valida o formato
+                    CadastrarChavePixUseCase ..> ChavePixRepository : verifica limite e duplicidade local e salva
+                    ListarChavesPixUseCase ..> ChavePixRepository : lista por conta
+                    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade externa
+                    CadastrarChavePixUseCase ..> EventPublisher : publica após salvar
+                    note for CadastrarChavePixUseCase "Limite de cinco chaves por conta."
+                    note for ChavePix "Tipos aceitos: CPF, e-mail, telefone e aleatória."
+            """
+            title "Nível 4 — Gerenciamento de Chaves PIX"
+            description "Casos de uso de cadastro e listagem, entidade ChavePix e portas usadas pelo protótipo."
+        }
+
+        image meuPix.coreBackend.spiDictIntegration "Codigo_Integracao_DICT" {
+            mermaid """
+                classDiagram
+                    direction TB
+
+                    namespace Integracao_SPI_DICT {
+                        class SpiGateway {
+                            <<interface>>
+                            +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
+                        }
+
+                        class ChaveEmOutraInstituicao {
+                            <<interface>>
+                            +string chave
+                            +string instituicao
+                        }
+
+                        class SimuladorSpiGateway {
+                            -Map chavesDeOutrasInstituicoes
+                        }
+                    }
+
+                    class CadastrarChavePixUseCase
+
+                    CadastrarChavePixUseCase ..> SpiGateway : consulta a chave antes de salvar
+                    SimuladorSpiGateway ..|> SpiGateway : implementa
+                    SpiGateway ..> ChaveEmOutraInstituicao : retorna quando encontra a chave
+                    note for SimuladorSpiGateway "Adaptador injetado em main.ts.<br/>Consulta um mapa em memória que simula o DICT."
+                    note for CadastrarChavePixUseCase "Recusa o cadastro se o DICT simulado indicar que a chave pertence a outra instituição."
+            """
+            title "Nível 4 — Integração com o DICT simulado"
+            description "Porta SpiGateway e adaptador em memória consultado durante o cadastro de chaves."
+        }
+
+        image meuPix.coreBackend.eventManagement "Codigo_Publicacao_Eventos" {
+            mermaid """
+                classDiagram
+                    direction TB
+
+                    namespace Gerenciamento_de_Eventos {
+                        class EventPublisher {
+                            <<interface>>
+                            +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
+                            +publicarPixRecebido(evento: PixRecebidoEvent) Promise~void~
+                            +publicarChavePixCadastrada(evento: ChavePixCadastradaEvent) Promise~void~
+                        }
+
+                        class ConsoleEventPublisher
+
+                        class PixTransferidoEvent {
+                            <<interface>>
+                            +string origemId
+                            +string destinoId
+                            +string chaveDestino
+                            +number valor
+                            +string dataHora
+                        }
+
+                        class PixRecebidoEvent {
+                            <<interface>>
+                            +string destinoId
+                            +string origemId
+                            +number valor
+                            +string dataHora
+                        }
+
+                        class ChavePixCadastradaEvent {
+                            <<interface>>
+                            +string contaId
+                            +string chave
+                            +string tipo
+                            +string dataHora
+                        }
+                    }
+
+                    namespace Arquitetura_Proposta {
+                        class RabbitMqEventPublisher {
+                            <<proposto>>
+                        }
+                    }
+
+                    class RealizarTransferenciaPixUseCase
+                    class CadastrarChavePixUseCase
+
+                    RealizarTransferenciaPixUseCase ..> EventPublisher : publica eventos de envio e recebimento
+                    CadastrarChavePixUseCase ..> EventPublisher : publica evento de cadastro
+                    ConsoleEventPublisher ..|> EventPublisher : implementa no protótipo
+                    RabbitMqEventPublisher ..|> EventPublisher : implementação proposta
+                    EventPublisher ..> PixTransferidoEvent : recebe
+                    EventPublisher ..> PixRecebidoEvent : recebe
+                    EventPublisher ..> ChavePixCadastradaEvent : recebe
+                    note for ConsoleEventPublisher "Adaptador injetado em main.ts.<br/>Registra os eventos no console."
+                    note for RabbitMqEventPublisher "Adaptador proposto para publicar eventos no RabbitMQ via AMQP."
+            """
+            title "Nível 4 — Publicação de Eventos"
+            description "Contrato de publicação, eventos do protótipo, adaptador de console e proposta de integração com RabbitMQ."
         }
 
         styles {

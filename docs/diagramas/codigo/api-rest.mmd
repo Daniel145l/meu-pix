@@ -20,28 +20,12 @@ classDiagram
         }
     }
 
-    class RealizarTransferenciaPixUseCase {
-        +executar(input: RealizarTransferenciaInput)
-    }
-
+    class RealizarTransferenciaPixUseCase
     class ConsultarExtratoUseCase {
         +executar(contaId: string)
     }
-
-    class CadastrarChavePixUseCase {
-        +executar(input: CadastrarChavePixInput)
-    }
-
-    class ListarChavesPixUseCase {
-        +executar(contaId: string)
-    }
-
-    class SpiGateway {
-        <<interface>>
-        +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
-    }
-
-    class SimuladorSpiGateway
+    class CadastrarChavePixUseCase
+    class ListarChavesPixUseCase
 
     Main ..> TransferenciaController : chama criar
     Main ..> ContaController : chama extrato
@@ -50,10 +34,7 @@ classDiagram
     ContaController ..> ConsultarExtratoUseCase : chama executar
     ChavePixController ..> CadastrarChavePixUseCase : chama ao cadastrar
     ChavePixController ..> ListarChavesPixUseCase : chama ao listar
-    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade no DICT
-    SimuladorSpiGateway ..|> SpiGateway : implementa com dados em memória
     note for Main "Middleware express.json() e rotas"
     note for TransferenciaController "POST /pix/transferencias"
     note for ContaController "GET /contas/:contaId/extrato"
     note for ChavePixController "POST /contas/:contaId/chaves-pix<br/>GET /contas/:contaId/chaves-pix"
-    note for CadastrarChavePixUseCase "Consulta o DICT simulado antes de salvar.<br/>Após salvar, publica ChavePixCadastrada."

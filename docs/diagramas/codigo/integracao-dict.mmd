@@ -1,0 +1,27 @@
+classDiagram
+    direction TB
+
+    namespace Integracao_SPI_DICT {
+        class SpiGateway {
+            <<interface>>
+            +consultarChave(chave: string) Promise~ChaveEmOutraInstituicao | null~
+        }
+
+        class ChaveEmOutraInstituicao {
+            <<interface>>
+            +string chave
+            +string instituicao
+        }
+
+        class SimuladorSpiGateway {
+            -Map chavesDeOutrasInstituicoes
+        }
+    }
+
+    class CadastrarChavePixUseCase
+
+    CadastrarChavePixUseCase ..> SpiGateway : consulta a chave antes de salvar
+    SimuladorSpiGateway ..|> SpiGateway : implementa
+    SpiGateway ..> ChaveEmOutraInstituicao : retorna quando encontra a chave
+    note for SimuladorSpiGateway "Adaptador injetado em main.ts.<br/>Consulta um mapa em memória que simula o DICT."
+    note for CadastrarChavePixUseCase "Recusa o cadastro se o DICT simulado indicar que a chave pertence a outra instituição."

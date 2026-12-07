@@ -5,22 +5,14 @@ classDiagram
         class InMemoryContaRepository {
             -Map contas
             -Map chavesPix
-            +buscarPorId(id: string) Promise~Conta | null~
-            +buscarPorChavePix(chave: string) Promise~Conta | null~
-            +salvar(conta: Conta) Promise~void~
         }
 
         class InMemoryChavePixRepository {
             -Map chavesPix
-            +buscarPorValor(valor: string) Promise~ChavePix | null~
-            +listarPorConta(contaId: string) Promise~ChavePix[]~
-            +salvar(chave: ChavePix) Promise~void~
         }
 
         class InMemoryTransacaoRepository {
             -Transacao[] transacoes
-            +registrar(transacao: Transacao) Promise~void~
-            +listarPorConta(contaId: string) Promise~Transacao[]~
         }
     }
 
@@ -46,19 +38,17 @@ classDiagram
 
     class Conta {
         +string id
-        +number saldo
     }
 
-    class ChavePix {
-        +string valor
-        +TipoChavePix tipo
-        +string contaId
-    }
+    class ChavePix
 
     class Transacao {
         +string id
         +string origemId
         +string destinoId
+        +string chaveDestino
+        +number valor
+        +string dataHora
     }
 
     InMemoryContaRepository ..|> ContaRepository : implementa

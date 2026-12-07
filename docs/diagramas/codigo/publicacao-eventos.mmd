@@ -1,0 +1,57 @@
+classDiagram
+    direction TB
+
+    namespace Gerenciamento_de_Eventos {
+        class EventPublisher {
+            <<interface>>
+            +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
+            +publicarPixRecebido(evento: PixRecebidoEvent) Promise~void~
+            +publicarChavePixCadastrada(evento: ChavePixCadastradaEvent) Promise~void~
+        }
+
+        class ConsoleEventPublisher
+
+        class PixTransferidoEvent {
+            <<interface>>
+            +string origemId
+            +string destinoId
+            +string chaveDestino
+            +number valor
+            +string dataHora
+        }
+
+        class PixRecebidoEvent {
+            <<interface>>
+            +string destinoId
+            +string origemId
+            +number valor
+            +string dataHora
+        }
+
+        class ChavePixCadastradaEvent {
+            <<interface>>
+            +string contaId
+            +string chave
+            +string tipo
+            +string dataHora
+        }
+    }
+
+    namespace Arquitetura_Proposta {
+        class RabbitMqEventPublisher {
+            <<proposto>>
+        }
+    }
+
+    class RealizarTransferenciaPixUseCase
+    class CadastrarChavePixUseCase
+
+    RealizarTransferenciaPixUseCase ..> EventPublisher : publica eventos de envio e recebimento
+    CadastrarChavePixUseCase ..> EventPublisher : publica evento de cadastro
+    ConsoleEventPublisher ..|> EventPublisher : implementa no protótipo
+    RabbitMqEventPublisher ..|> EventPublisher : implementação proposta
+    EventPublisher ..> PixTransferidoEvent : recebe
+    EventPublisher ..> PixRecebidoEvent : recebe
+    EventPublisher ..> ChavePixCadastradaEvent : recebe
+    note for ConsoleEventPublisher "Adaptador injetado em main.ts.<br/>Registra os eventos no console."
+    note for RabbitMqEventPublisher "Adaptador proposto para publicar eventos no RabbitMQ via AMQP."
