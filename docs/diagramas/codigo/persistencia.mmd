@@ -5,9 +5,14 @@ classDiagram
         class InMemoryContaRepository {
             -Map contas
             -Map chavesPix
-            +buscarPorId(id: string) Promise~Conta | null~
-            +buscarPorChavePix(chave: string) Promise~Conta | null~
-            +salvar(conta: Conta) Promise~void~
+        }
+
+        class InMemoryChavePixRepository {
+            -Map chavesPix
+        }
+
+        class InMemoryTransacaoRepository {
+            -Transacao[] transacoes
         }
     }
 
@@ -18,11 +23,40 @@ classDiagram
         +salvar(conta: Conta) Promise~void~
     }
 
+    class ChavePixRepository {
+        <<interface>>
+        +buscarPorValor(valor: string) Promise~ChavePix | null~
+        +listarPorConta(contaId: string) Promise~ChavePix[]~
+        +salvar(chave: ChavePix) Promise~void~
+    }
+
+    class TransacaoRepository {
+        <<interface>>
+        +registrar(transacao: Transacao) Promise~void~
+        +listarPorConta(contaId: string) Promise~Transacao[]~
+    }
+
     class Conta {
         +string id
-        +number saldo
+    }
+
+    class ChavePix
+
+    class Transacao {
+        +string id
+        +string origemId
+        +string destinoId
+        +string chaveDestino
+        +number valor
+        +string dataHora
     }
 
     InMemoryContaRepository ..|> ContaRepository : implementa
+    InMemoryChavePixRepository ..|> ChavePixRepository : implementa
+    InMemoryTransacaoRepository ..|> TransacaoRepository : implementa
     InMemoryContaRepository --> Conta : indexa por ID
-    ContaRepository ..> Conta : consulta e salva
+    InMemoryContaRepository ..> ChavePix : usa contaId para localizar o destino
+    InMemoryChavePixRepository --> ChavePix : indexa por valor
+    InMemoryTransacaoRepository --> Transacao : registra e lista por conta
+    note for InMemoryChavePixRepository "main.ts injeta o mesmo Map de chaves<br/>nos repositórios de contas e de chaves."
+    note for InMemoryTransacaoRepository "O extrato usa as transações de origem e destino."

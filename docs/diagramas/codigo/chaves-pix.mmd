@@ -1,0 +1,53 @@
+classDiagram
+    direction TB
+
+    namespace Gerenciamento_de_Chaves_PIX {
+        class CadastrarChavePixUseCase {
+            +executar(input: CadastrarChavePixInput)
+        }
+
+        class CadastrarChavePixInput {
+            <<interface>>
+            +string contaId
+            +string tipo
+            +string valor?
+        }
+
+        class ListarChavesPixUseCase {
+            +executar(contaId: string)
+        }
+
+        class ChavePix {
+            +string valor
+            +TipoChavePix tipo
+            +string contaId
+            +criar(tipo: string, valor: string | undefined, contaId: string) ChavePix$
+        }
+    }
+
+    class ContaRepository {
+        <<interface>>
+    }
+
+    class ChavePixRepository {
+        <<interface>>
+    }
+
+    class SpiGateway {
+        <<interface>>
+    }
+
+    class EventPublisher {
+        <<interface>>
+    }
+
+    CadastrarChavePixUseCase ..> CadastrarChavePixInput : recebe
+    CadastrarChavePixUseCase ..> ContaRepository : verifica a conta
+    ListarChavesPixUseCase ..> ContaRepository : verifica a conta
+    CadastrarChavePixUseCase ..> ChavePix : cria e valida o formato
+    CadastrarChavePixUseCase ..> ChavePixRepository : verifica limite e duplicidade local e salva
+    ListarChavesPixUseCase ..> ChavePixRepository : lista por conta
+    CadastrarChavePixUseCase ..> SpiGateway : consulta duplicidade externa
+    CadastrarChavePixUseCase ..> EventPublisher : publica após salvar
+    note for CadastrarChavePixUseCase "Limite de cinco chaves por conta."
+    note for ChavePix "Tipos aceitos: CPF, e-mail, telefone e aleatória."

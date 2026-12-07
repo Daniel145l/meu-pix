@@ -3,8 +3,6 @@ classDiagram
 
     namespace Gerenciamento_de_Transferencias_PIX {
         class RealizarTransferenciaPixUseCase {
-            -ContaRepository contaRepository
-            -EventPublisher eventPublisher
             +executar(input: RealizarTransferenciaInput)
         }
 
@@ -17,8 +15,6 @@ classDiagram
     }
 
     class Conta {
-        +string id
-        -number _saldo
         +number saldo
         +debitar(valor: number) void
         +creditar(valor: number) void
@@ -26,17 +22,22 @@ classDiagram
 
     class ContaRepository {
         <<interface>>
-        +buscarPorId(id: string) Promise~Conta | null~
-        +buscarPorChavePix(chave: string) Promise~Conta | null~
-        +salvar(conta: Conta) Promise~void~
+    }
+
+    class TransacaoRepository {
+        <<interface>>
     }
 
     class EventPublisher {
         <<interface>>
-        +publicarPixTransferido(evento: PixTransferidoEvent) Promise~void~
     }
+
+    class Transacao
 
     RealizarTransferenciaPixUseCase ..> RealizarTransferenciaInput : recebe
     RealizarTransferenciaPixUseCase ..> Conta : debita e credita
-    RealizarTransferenciaPixUseCase ..> ContaRepository : busca e salva contas
-    RealizarTransferenciaPixUseCase ..> EventPublisher : publica evento
+    RealizarTransferenciaPixUseCase ..> ContaRepository : busca e salva contas locais
+    RealizarTransferenciaPixUseCase ..> Transacao : cria
+    RealizarTransferenciaPixUseCase ..> TransacaoRepository : registra a transação
+    RealizarTransferenciaPixUseCase ..> EventPublisher : publica envio e recebimento
+    note for RealizarTransferenciaPixUseCase "PIX entre contas do Meu Pix.<br/>Registra a transação antes de publicar os eventos."

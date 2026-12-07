@@ -68,7 +68,7 @@ O módulo de consumo recebe eventos do RabbitMQ e os encaminha ao módulo de pro
 
 ### Nível 4 — Diagramas de Código
 
-As visões de código ampliam a API REST, o Módulo de Gerenciamento de Transferências PIX e o Módulo de Persistência. Cada visão está ligada a um componente do Core Backend por uma visão de imagem no DSL. [Diagramas de código, rastreabilidade, validação e demonstração dos fluxos](codigo/README.md).
+As seis visões de código detalham API REST, Transferências PIX, Persistência, Chaves PIX, integração com o DICT simulado e Publicação de Eventos. O Structurizr desenha as visões diretamente a partir do DSL, e os arquivos Mermaid trazem os diagramas de classes correspondentes. [Diagramas de código, rastreabilidade, validação e demonstração dos fluxos](codigo/README.md).
 
 ## Estrutura do Repositório
 
