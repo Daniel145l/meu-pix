@@ -48,7 +48,7 @@ Seguindo as exigências do trabalho, a arquitetura do sistema está documentada 
   * **Nível 1 (Contexto):** Usuário do Banco, Meu Pix, Simulador SPI/DICT (BACEN) e Amazon SES.
   * **Nível 2 (Containers):** Aplicação Web (Vue.js), Core Backend em Arquitetura Hexagonal (Node.js/Express), Message Broker (RabbitMQ), Serviço de Notificações (Node.js Worker) e Banco de Dados (PostgreSQL).
   * **Nível 3 (Componentes):** Core Backend, Aplicação Web e Serviço de Notificações.
-  * **Nível 4 (Código):** API REST, Transferências PIX e Persistência do protótipo. [Diagramas e roteiro de demonstração](docs/diagramas/codigo/README.md).
+  * **Nível 4 (Código):** API REST, Transferências PIX, Persistência, Chaves PIX, Integração com o DICT simulado e Publicação de Eventos. [Diagramas e roteiro de demonstração](docs/diagramas/codigo/README.md).
 
 Para visualizar o DSL localmente:
 

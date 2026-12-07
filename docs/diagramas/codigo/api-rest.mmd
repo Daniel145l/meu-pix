@@ -7,15 +7,34 @@ classDiagram
         }
 
         class TransferenciaController {
-            -RealizarTransferenciaPixUseCase realizarTransferenciaPixUseCase
             +criar(req: Request, res: Response) Promise~Response~
+        }
+
+        class ContaController {
+            +extrato(req: Request, res: Response) Promise~Response~
+        }
+
+        class ChavePixController {
+            +cadastrar(req: Request, res: Response) Promise~Response~
+            +listar(req: Request, res: Response) Promise~Response~
         }
     }
 
-    class RealizarTransferenciaPixUseCase {
-        +executar(input: RealizarTransferenciaInput)
+    class RealizarTransferenciaPixUseCase
+    class ConsultarExtratoUseCase {
+        +executar(contaId: string)
     }
+    class CadastrarChavePixUseCase
+    class ListarChavesPixUseCase
 
-    Main ..> TransferenciaController : instancia e chama criar
+    Main ..> TransferenciaController : chama criar
+    Main ..> ContaController : chama extrato
+    Main ..> ChavePixController : chama cadastrar e listar
     TransferenciaController ..> RealizarTransferenciaPixUseCase : chama executar
-    note for Main "POST /pix/transferencias<br/>Middleware express.json()"
+    ContaController ..> ConsultarExtratoUseCase : chama executar
+    ChavePixController ..> CadastrarChavePixUseCase : chama ao cadastrar
+    ChavePixController ..> ListarChavesPixUseCase : chama ao listar
+    note for Main "Middleware express.json() e rotas"
+    note for TransferenciaController "POST /pix/transferencias"
+    note for ContaController "GET /contas/:contaId/extrato"
+    note for ChavePixController "POST /contas/:contaId/chaves-pix<br/>GET /contas/:contaId/chaves-pix"
